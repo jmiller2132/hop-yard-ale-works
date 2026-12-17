@@ -20,12 +20,28 @@ const LEGACY_REDIRECTS: [source: string, destination: string][] = [
   ["/order-online/", "/"],
 ];
 
-const SECURITY_HEADERS = [
+const BASE_SECURITY_HEADERS = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=()" },
+];
+
+// Everything except the studio may only be framed by this site.
+const SITE_SECURITY_HEADERS = [
+  ...BASE_SECURITY_HEADERS,
   { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
   { key: "X-Frame-Options", value: "SAMEORIGIN" },
+];
+
+// The studio is also embedded by the Sanity Dashboard (sanity.io), so it must be
+// frameable from there. X-Frame-Options can't express that, so it is omitted here and
+// frame-ancestors does the job.
+const STUDIO_SECURITY_HEADERS = [
+  ...BASE_SECURITY_HEADERS,
+  {
+    key: "Content-Security-Policy",
+    value: "frame-ancestors 'self' https://sanity.io https://*.sanity.io",
+  },
 ];
 
 const nextConfig: NextConfig = {
@@ -52,13 +68,13 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
-        source: "/:path*",
-        headers: SECURITY_HEADERS,
+        source: "/:path((?!studio(?:/|$)).*)",
+        headers: SITE_SECURITY_HEADERS,
       },
       {
         // Disallow indexing of studio
         source: "/studio/:path*",
-        headers: [{ key: "X-Robots-Tag", value: "noindex" }],
+        headers: [...STUDIO_SECURITY_HEADERS, { key: "X-Robots-Tag", value: "noindex" }],
       },
       {
         // The game is embedded by /pour (itself noindex); keep the raw file out of search.
