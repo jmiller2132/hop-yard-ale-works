@@ -46,7 +46,9 @@ function tickDelay(count: number, total: number): number {
 export default function SpinTheTap({ beers, afterSpinHref }: SpinTheTapProps) {
   const pool = beers && beers.length > 0 ? beers.map((b) => b.name) : FALLBACK_STYLES;
 
-  const [current, setCurrent] = useState(() => randomFrom(pool));
+  // Deterministic first value: a random one differs between server and browser
+  // and breaks hydration. The effect below randomises it after mount.
+  const [current, setCurrent] = useState(pool[0]);
   const [spinning, setSpinning] = useState(false);
   const [landed, setLanded] = useState(false);   // triggers pop animation
   const [hasSpun, setHasSpun] = useState(false);

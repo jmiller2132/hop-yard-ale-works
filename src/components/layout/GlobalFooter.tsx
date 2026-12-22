@@ -163,7 +163,7 @@ export default function GlobalFooter({ config }: GlobalFooterProps) {
           >
             <span aria-hidden="true">🍺</span>
             <span
-              className="pointer-events-none absolute left-full ml-1 hidden whitespace-nowrap opacity-0 group-hover:opacity-100 sm:inline transition-opacity duration-200"
+              className="pointer-events-none absolute right-full mr-1 hidden whitespace-nowrap opacity-0 group-hover:opacity-100 sm:inline transition-opacity duration-200"
               style={{ fontStyle: "italic" }}
             >
               last call&hellip;

@@ -61,10 +61,10 @@ export default function ScrollPizzaSpin() {
           return (
             <line
               key={i}
-              x1={50 + Math.cos(a) * 4}
-              y1={50 + Math.sin(a) * 4}
-              x2={50 + Math.cos(a) * 47}
-              y2={50 + Math.sin(a) * 47}
+              x1={(50 + Math.cos(a) * 4).toFixed(2)}
+              y1={(50 + Math.sin(a) * 4).toFixed(2)}
+              x2={(50 + Math.cos(a) * 47).toFixed(2)}
+              y2={(50 + Math.sin(a) * 47).toFixed(2)}
               strokeWidth="1.2"
             />
           );
