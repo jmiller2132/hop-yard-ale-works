@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { cn } from "@/lib/cn";
-import type { MenuItemSeed } from "@/data/menu-appleton";
+import type { MenuEntry } from "@/types";
 
 const REPICK_LINES = [
   (name: string) => `The ${name} is still right.`,
@@ -16,11 +16,11 @@ const REPICK_LINES = [
 ];
 
 interface PizzaPickerShowProps {
-  pool: MenuItemSeed[];
+  pool: MenuEntry[];
   avoidName: string | null;
   repick: boolean;
   onClose: () => void;
-  onConfirm: (item: MenuItemSeed) => void;
+  onConfirm: (item: MenuEntry) => void;
 }
 
 interface SpinPlan {
@@ -28,8 +28,8 @@ interface SpinPlan {
   line: string;
 }
 
-function itemKey(item: MenuItemSeed) {
-  return `${item.section}:${item.displayOrder}:${item.name}`;
+function itemKey(item: MenuEntry) {
+  return item.id;
 }
 
 function delayFor(index: number, total: number) {
@@ -51,7 +51,7 @@ function buildIndexSequence(count: number, winnerIndex: number) {
   return seq.slice(seq.length - runUp);
 }
 
-function buildPlan(pool: MenuItemSeed[], avoidName: string | null, repick: boolean): SpinPlan {
+function buildPlan(pool: MenuEntry[], avoidName: string | null, repick: boolean): SpinPlan {
   const candidates = pool.length > 1 ? pool.filter((item) => item.name !== avoidName) : pool;
   const source = candidates.length ? candidates : pool;
   const winner = source[Math.floor(Math.random() * source.length)];
@@ -289,7 +289,7 @@ function PickerBoard({
   activeTileRef,
 }: {
   label: string;
-  items: MenuItemSeed[];
+  items: MenuEntry[];
   indexByKey: Map<string, number>;
   activeIndex: number;
   landed: boolean;

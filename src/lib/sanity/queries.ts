@@ -1,80 +1,5 @@
 import { groq } from "next-sanity";
 
-export const globalConfigQuery = groq`
-  *[_type == "globalConfig"][0] {
-    siteName,
-    quotes[] { quote, author, weight, pinFirst },
-    returningVisitorQuotes[] { quote, author },
-    footerMessages[] { text },
-    globalBanner { text, isActive, linkUrl },
-    mailchimpListId
-  }
-`;
-
-export const activeSeasonalThemeQuery = groq`
-  *[_type == "seasonalTheme" && isActive == true][0] {
-    name,
-    badgeText,
-    bannerMessage,
-    bannerLinkUrl,
-    heroImages[],
-    logoOverride,
-    accentPalette,
-    startDate,
-    endDate,
-    isActive
-  }
-`;
-
-export const locationsQuery = groq`
-  *[_type == "location"] | order(name asc) {
-    _id,
-    name,
-    slug,
-    address,
-    phone,
-    googleMapsUrl,
-    orderOnlineUrl,
-    heroImage,
-    tagline,
-    hours[] { day, open, close, isClosed },
-    sundayHours { open, close, isClosed },
-    holidayOverrides[] { date, label, hoursNote },
-    visitFAQs[] { question, answer },
-    privateEvents { isActive, headline, description, highlights[] { text }, photo }
-  }
-`;
-
-export const locationBySlugQuery = groq`
-  *[_type == "location" && slug.current == $slug][0] {
-    _id,
-    name,
-    slug,
-    address,
-    phone,
-    googleMapsUrl,
-    orderOnlineUrl,
-    heroImage,
-    tagline,
-    hours[] { day, open, close, isClosed },
-    sundayHours { open, close, isClosed },
-    holidayOverrides[] { date, label, hoursNote },
-    visitFAQs[] { question, answer },
-    privateEvents { isActive, headline, description, highlights[] { text }, photo }
-  }
-`;
-
-export const employeePicksQuery = groq`
-  *[_type == "employeePick" && isActive == true && location._ref == $locationId] {
-    _id,
-    employeeName,
-    staffBio,
-    pickType,
-    itemName,
-    message
-  }
-`;
-
 export const upcomingEventsQuery = groq`
   *[_type == "event" && isActive == true && date >= $now] | order(date asc) [$start...$end] {
     _id,
@@ -136,16 +61,6 @@ export const faqsByCategoryQuery = groq`
   }
 `;
 
-export const chatbotDataQuery = groq`
-  {
-    "faqs": *[_type == "faq"] { _id, question, answer, chatKeywords },
-    "locations": *[_type == "location"] {
-      "slug": slug.current,
-      holidayOverrides[] { date, label, hoursNote }
-    }
-  }
-`;
-
 export const liveMusicTodayQuery = groq`
   count(*[
     _type == "event" &&
@@ -156,17 +71,93 @@ export const liveMusicTodayQuery = groq`
   ])
 `;
 
-export const menuItemsByLocationQuery = groq`
-  *[_type == "menuItem" && isActive == true && location._ref == $locationId && menuType == $menuType] | order(displayOrder asc, section asc) {
+export const globalConfigQuery = groq`
+  *[_type == "globalConfig"][0] {
+    siteName,
+    footerMessages[] { text },
+    globalBanner { text, isActive, linkUrl }
+  }
+`;
+
+/** The switched-on theme, if today falls inside its dates (blank dates = no limit). */
+export const activeSeasonalThemeQuery = groq`
+  *[_type == "seasonalTheme" && isActive == true
+    && (!defined(startDate) || startDate <= $today)
+    && (!defined(endDate) || endDate >= $today)] | order(startDate desc) [0] {
+    name,
+    badgeText,
+    bannerMessage,
+    bannerLinkUrl,
+    logoOverride,
+    accentPalette,
+    startDate,
+    endDate,
+    isActive
+  }
+`;
+
+export const locationsQuery = groq`
+  *[_type == "location"] {
+    slug,
+    address,
+    googleMapsUrl,
+    orderOnlineUrl,
+    tagline,
+    kitchenNote,
+    hours[] { day, open, close, isClosed },
+    sundayHours { open, close, isClosed },
+    holidayOverrides[] { date, label, open, close, hoursNote }
+  }
+`;
+
+export const chatFaqsQuery = groq`
+  *[_type == "faq"] { _id, question, answer, chatKeywords }
+`;
+
+export const employeePicksQuery = groq`
+  *[_type == "employeePick" && isActive == true && location->slug.current == $slug] | order(employeeName asc) {
+    _id,
+    employeeName,
+    staffBio,
+    pickType,
+    itemName,
+    message
+  }
+`;
+
+/**
+ * Menu items assigned with the "locations" field. Items that only have the older
+ * single "location" reference are skipped until scripts/update-sanity-content.mts
+ * converts them.
+ */
+export const menuItemsQuery = groq`
+  *[_type == "menuItem" && isActive != false && menuType in $menuTypes
+    && $slug in locations[]->slug.current]
+    | order(coalesce(displayOrder, 999) asc, name asc) {
     _id,
     name,
     description,
     price,
     menuType,
     section,
+    origin,
     tags,
     isFanFavorite,
     isStaffPick,
-    displayOrder
+    photo { ..., alt }
+  }
+`;
+
+export const foodMenuQuery = groq`
+  *[_type == "foodMenu"][0] {
+    volume,
+    creationsNote,
+    "pdfUrl": pdf.asset->url,
+    toppingGroups[] {
+      title,
+      note,
+      toppings[] { name, vegetarian, vegan, glutenFree, isRecommendedBase }
+    },
+    upgrades[] { label, price, note, highlightFor }
   }
 `;

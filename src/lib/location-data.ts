@@ -1,9 +1,8 @@
-// Single source of truth for location facts rendered on the site: hours,
-// address, order and map links. Every hours table, footer, home card, JSON-LD
-// block and chatbot answer is derived from LOCATIONS below, so an hours change
-// is made here once.
+// Location facts rendered on the site: hours, address, order and map links.
+// Sanity's Location documents are the source; LOCATIONS below is the fallback.
 
-import type { DayHours, Location } from "@/types";
+import type { DayHours, HolidayOverride, Location } from "@/types";
+import { CLOCK_TIME } from "./hours";
 
 export type LocationSlug = "appleton" | "the-falls";
 
@@ -35,14 +34,30 @@ export interface LocationInfo {
   tagline: string;
   hours: Record<Day, DaySchedule>;
   kitchenNote: string;
+  holidays: HolidayOverride[];
   paths: { home: string; food: string; drinks: string };
 }
+
+/** Owner-confirmed closures. A Sanity entry for the same date wins. */
+const NEW_YEAR_2027: HolidayOverride[] = [
+  { date: "2026-12-31", label: "New Year's Eve" },
+  { date: "2027-01-01", label: "New Year's Day" },
+  { date: "2027-01-02", label: "Holiday break" },
+  { date: "2027-01-03", label: "Holiday break" },
+];
 
 const APPLETON_DAY = { open: "11:00", close: "22:00" };
 const FALLS_WEEKNIGHT = { open: "16:00", close: "22:00" };
 const FALLS_WEEKEND = { open: "11:00", close: "22:00" };
 
-export const LOCATIONS: Record<LocationSlug, LocationInfo> = {
+export type Locations = Record<LocationSlug, LocationInfo>;
+
+/**
+ * Built-in values, used for anything missing from Sanity. Pages should read
+ * getLocations() and client components useLocations(); only `paths` and the
+ * names are safe to read from here directly.
+ */
+export const LOCATIONS: Locations = {
   appleton: {
     slug: "appleton",
     name: "Hop Yard Ale Works — Appleton",
@@ -66,6 +81,7 @@ export const LOCATIONS: Record<LocationSlug, LocationInfo> = {
       Saturday: APPLETON_DAY,
     },
     kitchenNote: "Kitchen closes 1 hour before close Wed–Sat, and at 4 PM on Sunday.",
+    holidays: NEW_YEAR_2027,
     paths: {
       home: "/appleton/",
       food: "/appleton-food-menu/",
@@ -95,6 +111,7 @@ export const LOCATIONS: Record<LocationSlug, LocationInfo> = {
       Saturday: FALLS_WEEKEND,
     },
     kitchenNote: "Kitchen closes 1 hour before close Tue–Sat, and at 4 PM on Sunday.",
+    holidays: NEW_YEAR_2027,
     paths: {
       home: "/the-falls/",
       food: "/the-falls-food-menu/",
@@ -165,8 +182,8 @@ function sameSchedule(a: DaySchedule, b: DaySchedule): boolean {
 // ─── Derived views ────────────────────────────────────────────────────────────
 
 /** Rows for <HoursTable>, Sunday first. */
-export function hoursRows(slug: LocationSlug) {
-  const { hours } = LOCATIONS[slug];
+export function hoursRows(info: LocationInfo) {
+  const { hours } = info;
   return DAYS.map((day) => {
     const s = hours[day];
     return s
@@ -179,8 +196,8 @@ export function hoursRows(slug: LocationSlug) {
  * Compact grouped lines, open days first, e.g.
  * ["Wed–Sat 11 AM–10 PM", "Sun 11 AM–4 PM", "Mon–Tue Closed"].
  */
-export function hoursSummary(slug: LocationSlug): { days: string; hours: string }[] {
-  const { hours } = LOCATIONS[slug];
+export function hoursSummary(info: LocationInfo): { days: string; hours: string }[] {
+  const { hours } = info;
   const groups: { days: Day[]; schedule: DaySchedule }[] = [];
   for (const day of MONDAY_FIRST) {
     const last = groups[groups.length - 1];
@@ -209,15 +226,15 @@ export function hoursSummary(slug: LocationSlug): { days: string; hours: string 
 }
 
 /** "Wed–Sat 11 AM–10 PM · Sun 11 AM–4 PM · Mon–Tue Closed" */
-export function hoursSummaryText(slug: LocationSlug, separator = " · "): string {
-  return hoursSummary(slug)
+export function hoursSummaryText(info: LocationInfo, separator = " · "): string {
+  return hoursSummary(info)
     .map((l) => `${l.days} ${l.hours}`)
     .join(separator);
 }
 
 /** schema.org OpeningHoursSpecification[], grouping days with equal hours. */
-export function openingHoursSpecification(slug: LocationSlug) {
-  const { hours } = LOCATIONS[slug];
+export function openingHoursSpecification(info: LocationInfo) {
+  const { hours } = info;
   const byRange = new Map<string, { opens: string; closes: string; days: Day[] }>();
   for (const day of DAYS) {
     const s = hours[day];
@@ -235,40 +252,98 @@ export function openingHoursSpecification(slug: LocationSlug) {
   }));
 }
 
-/** Hours in the Location shape used by the open/closed badge. */
-export function badgeHours(slug: LocationSlug): Pick<Location, "hours" | "sundayHours"> {
-  const { hours } = LOCATIONS[slug];
+/** Hours and holidays in the shape the open/closed badge reads. */
+export function badgeLocation(
+  info: LocationInfo
+): Pick<Location, "hours" | "sundayHours" | "holidayOverrides"> {
   const toDayHours = (day: Day): DayHours => {
-    const s = hours[day];
+    const s = info.hours[day];
     return s
       ? { day, open: to12hLong(s.open), close: to12hLong(s.close), isClosed: false }
       : { day, open: "", close: "", isClosed: true };
   };
-  const sunday = toDayHours("Sunday");
-  return {
-    hours: DAYS.filter((d) => d !== "Sunday").map(toDayHours),
-    sundayHours: { open: sunday.open, close: sunday.close, isClosed: sunday.isClosed },
-  };
+  return { hours: DAYS.map(toDayHours), holidayOverrides: info.holidays };
+}
+
+export function addressLines(l: LocationInfo): [string, string] {
+  return [l.street, `${l.city}, ${l.region} ${l.postalCode}`];
+}
+
+// ─── Sanity → LocationInfo ────────────────────────────────────────────────────
+
+export type CmsLocation = Partial<
+  Pick<
+    Location,
+    | "slug"
+    | "address"
+    | "googleMapsUrl"
+    | "orderOnlineUrl"
+    | "tagline"
+    | "kitchenNote"
+    | "hours"
+    | "sundayHours"
+    | "holidayOverrides"
+  >
+>;
+
+/** "4:00 PM" → "16:00", or null when it isn't a valid time. */
+function to24h(time: string | null | undefined): string | null {
+  const t = time?.trim() ?? "";
+  if (!CLOCK_TIME.test(t)) return null;
+  const [, h, m, p] = t.match(/^(\d+):(\d+) (AM|PM)$/i)!;
+  const hour = (Number(h) % 12) + (p.toUpperCase() === "PM" ? 12 : 0);
+  return `${String(hour).padStart(2, "0")}:${m}`;
 }
 
 /**
- * Location for the badge: site hours from LOCATIONS, holiday closures from
- * the CMS document when available.
+ * Weekly hours from Sanity, or null unless all seven days are filled in
+ * correctly. Documents that still have the retired sundayHours field predate
+ * the seven-day format and can contradict themselves, so they don't count.
  */
-export function locationForBadge(slug: LocationSlug, cms?: Location | null): Location {
-  const info = LOCATIONS[slug];
-  return {
-    ...(cms ?? {}),
-    name: cms?.name ?? info.name,
-    orderOnlineUrl: cms?.orderOnlineUrl || info.orderOnlineUrl,
-    ...badgeHours(slug),
-    holidayOverrides: cms?.holidayOverrides ?? [],
-  } as Location;
+function cmsHours(cms: CmsLocation): Record<Day, DaySchedule> | null {
+  if (cms.sundayHours || !cms.hours) return null;
+  const week = {} as Record<Day, DaySchedule>;
+  for (const day of DAYS) {
+    const row = cms.hours.find((h) => h.day === day);
+    if (!row) return null;
+    if (row.isClosed) {
+      week[day] = null;
+      continue;
+    }
+    const open = to24h(row.open);
+    const close = to24h(row.close);
+    if (!open || !close) return null;
+    week[day] = { open, close };
+  }
+  return week;
 }
 
-export function addressLines(slug: LocationSlug): [string, string] {
-  const l = LOCATIONS[slug];
-  return [l.street, `${l.city}, ${l.region} ${l.postalCode}`];
+function cmsAddress(address: string | null | undefined) {
+  const m = address?.trim().match(/^(.+?)\s*\n\s*(.+?),\s*([A-Z]{2})\s+(\d{5}(?:-\d{4})?)$/);
+  return m ? { street: m[1], city: m[2], region: m[3], postalCode: m[4] } : null;
+}
+
+export function resolveLocations(docs: CmsLocation[] | null | undefined): Locations {
+  const resolve = (slug: LocationSlug): LocationInfo => {
+    const base = LOCATIONS[slug];
+    const cms = docs?.find((d) => d.slug?.current === slug);
+    if (!cms) return base;
+    const cmsHolidays = cms.holidayOverrides ?? [];
+    return {
+      ...base,
+      ...cmsAddress(cms.address),
+      hours: cmsHours(cms) ?? base.hours,
+      googleMapsUrl: cms.googleMapsUrl || base.googleMapsUrl,
+      orderOnlineUrl: cms.orderOnlineUrl || base.orderOnlineUrl,
+      tagline: cms.tagline || base.tagline,
+      kitchenNote: cms.kitchenNote || base.kitchenNote,
+      holidays: [
+        ...cmsHolidays,
+        ...base.holidays.filter((h) => !cmsHolidays.some((o) => o.date === h.date)),
+      ],
+    };
+  };
+  return { appleton: resolve("appleton"), "the-falls": resolve("the-falls") };
 }
 
 /** localStorage key for the last location page visited. */

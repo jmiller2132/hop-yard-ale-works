@@ -7,7 +7,7 @@ import { cn } from "@/lib/cn";
 import MenuItemCard from "./MenuItemCard";
 import MenuSectionNav from "./MenuSectionNav";
 import PizzaPickerShow from "./PizzaPickerShow";
-import type { MenuItemSeed } from "@/data/menu-appleton";
+import type { FoodMenuSettings, MenuEntry, Topping } from "@/types";
 
 const SECTIONS = [
   { id: "our-creations",  label: "Our Creations", shortLabel: "Creations" },
@@ -22,49 +22,9 @@ const FILTERS = [
   { id: "glutenFree", label: "Gluten Free" },
 ];
 
-// BYO topping data with dietary flags
-// vegetarian = no meat, no fish (our red sauce has anchovies = not vegetarian)
-// vegan = no animal products at all (dairy, eggs, honey, fish)
-// gf = gluten-free (most toppings are; house dough is not — see upgrade)
-const BYO_MEATS = [
-  { name: "Pepperoni",    vegetarian: false, vegan: false, gf: true },
-  { name: "Sausage",      vegetarian: false, vegan: false, gf: true },
-  { name: "Smoked Ham",   vegetarian: false, vegan: false, gf: true },
-  { name: "Herb Chicken", vegetarian: false, vegan: false, gf: true },
-];
-const BYO_CHEESES = [
-  { name: "Extra Mozzarella", vegetarian: true, vegan: false, gf: true },
-  { name: "Parmesan",         vegetarian: true, vegan: false, gf: true },
-  { name: "Smoked Gouda",     vegetarian: true, vegan: false, gf: true },
-  { name: "Feta",             vegetarian: true, vegan: false, gf: true },
-];
-const BYO_VEGGIES = [
-  { name: "Black Olive",    vegetarian: true, vegan: true, gf: true },
-  { name: "Basil",          vegetarian: true, vegan: true, gf: true },
-  { name: "Fresh Mushroom", vegetarian: true, vegan: true, gf: true },
-  { name: "Roasted Garlic", vegetarian: true, vegan: true, gf: true },
-  { name: "Jalapeño",       vegetarian: true, vegan: true, gf: true },
-  { name: "Onion",          vegetarian: true, vegan: true, gf: true },
-  { name: "Pineapple",      vegetarian: true, vegan: true, gf: true },
-  { name: "Pepperoncini",   vegetarian: true, vegan: true, gf: true },
-  { name: "Red Pepper",     vegetarian: true, vegan: true, gf: true },
-  { name: "Roma Tomato",    vegetarian: true, vegan: true, gf: true },
-  { name: "Green Olive",    vegetarian: true, vegan: true, gf: true },
-];
-// Red sauce = anchovies (not vegetarian, not vegan)
-// White sauce = eggs + dairy (not vegan; fine for vegetarian)
-// Oil = clean base, works for vegetarian & vegan
-const BYO_SAUCES = [
-  { name: "Extra Red Sauce", vegetarian: false, vegan: false, gf: true },
-  { name: "Balsamic Glaze",  vegetarian: true,  vegan: true,  gf: true },
-  { name: "Hot Honey",       vegetarian: true,  vegan: false, gf: true },
-  { name: "Oil",             vegetarian: true,  vegan: true,  gf: true, recommended: "Best base for veg/vegan" },
-  { name: "Ranch",           vegetarian: true,  vegan: false, gf: true },
-  { name: "White Sauce",     vegetarian: true,  vegan: false, gf: true },
-];
-
 interface FoodMenuClientProps {
-  items: MenuItemSeed[];
+  items: MenuEntry[];
+  settings: FoodMenuSettings;
   orderUrl: string;
   locationName: string;
   drinksHref: string;
@@ -72,6 +32,7 @@ interface FoodMenuClientProps {
 
 export default function FoodMenuClient({
   items,
+  settings,
   orderUrl,
   locationName,
   drinksHref,
@@ -82,7 +43,7 @@ export default function FoodMenuClient({
   const [randomizerUsed, setRandomizerUsed] = useState(false);
   const [lastPickedName, setLastPickedName] = useState<string | null>(null);
   const [picker, setPicker] = useState<{
-    pool: MenuItemSeed[];
+    pool: MenuEntry[];
     avoidName: string | null;
     repick: boolean;
   } | null>(null);
@@ -128,7 +89,7 @@ export default function FoodMenuClient({
 
   const filteredItems = items.filter((item) => {
     if (!hasFilter) return true;
-    return activeFilters.every((f) => item.tags.includes(f));
+    return activeFilters.every((f) => item.tags?.includes(f));
   });
 
   const basicsItems   = filteredItems.filter((i) => i.section === "The Basics");
@@ -136,6 +97,7 @@ export default function FoodMenuClient({
   const snackItems    = filteredItems.filter((i) => i.section === "Snacks");
   const dessertItems  = filteredItems.filter((i) => i.section === "Dessert");
   const byoItems      = filteredItems.filter((i) => i.section === "Build Your Own");
+  const byoPrice = items.find((i) => i.section === "Build Your Own")?.price;
   const allPizzaItems = [...basicsItems, ...creationsItems];
 
   const openPicker = () => {
@@ -144,9 +106,8 @@ export default function FoodMenuClient({
     setPicker({ pool, avoidName: lastPickedName, repick: randomizerUsed });
   };
 
-  const confirmPick = (pick: MenuItemSeed) => {
-    const section = pick.section === "The Basics" ? "basics" : "creations";
-    const itemId = `pizza-${section}-${pick.displayOrder}`;
+  const confirmPick = (pick: MenuEntry) => {
+    const itemId = `pizza-${pick.id}`;
     setHighlightedId(itemId);
     setRandomizerUsed(true);
     setLastPickedName(pick.name);
@@ -210,13 +171,17 @@ export default function FoodMenuClient({
             <h2 className="font-display text-5xl uppercase leading-[0.95] sm:text-5xl sm:leading-[0.9]" style={{ color: "var(--color-ink)" }}>
               Our Creations
             </h2>
-            <span className="rounded-full px-2.5 py-0.5 text-xs font-semibold" style={{ backgroundColor: "var(--color-green-strong)", color: "white" }}>
-              Vol. 28
-            </span>
+            {settings.volume && (
+              <span className="rounded-full px-2.5 py-0.5 text-xs font-semibold" style={{ backgroundColor: "var(--color-green-strong)", color: "white" }}>
+                {settings.volume}
+              </span>
+            )}
           </div>
-          <p className="text-sm mb-1" style={{ color: "var(--color-muted)" }}>
-            Specialty pies that rotate every couple of months.
-          </p>
+          {settings.creationsNote && (
+            <p className="text-sm mb-1" style={{ color: "var(--color-muted)" }}>
+              {settings.creationsNote}
+            </p>
+          )}
           <p className="text-xs mb-6" style={{ color: "var(--color-muted)", opacity: 0.7 }}>
             Menu subject to change. Ask your server what&apos;s current.
           </p>
@@ -227,10 +192,11 @@ export default function FoodMenuClient({
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {creationsItems.map((item) => (
                 <MenuItemCard
-                  key={item.displayOrder}
+                  key={item.id}
                   item={item}
-                  id={`pizza-creations-${item.displayOrder}`}
-                  highlighted={highlightedId === `pizza-creations-${item.displayOrder}`}
+                  id={`pizza-${item.id}`}
+                  highlighted={highlightedId === `pizza-${item.id}`}
+                  photoLayout={photoLayout(creationsItems)}
                 />
               ))}
             </div>
@@ -276,10 +242,11 @@ export default function FoodMenuClient({
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {basicsItems.map((item) => (
                 <MenuItemCard
-                  key={item.displayOrder}
+                  key={item.id}
                   item={item}
-                  id={`pizza-basics-${item.displayOrder}`}
-                  highlighted={highlightedId === `pizza-basics-${item.displayOrder}`}
+                  id={`pizza-${item.id}`}
+                  highlighted={highlightedId === `pizza-${item.id}`}
+                  photoLayout={photoLayout(basicsItems)}
                 />
               ))}
             </div>
@@ -292,7 +259,7 @@ export default function FoodMenuClient({
             Build Your Own
           </h2>
           <p className="text-sm mb-4" style={{ color: "var(--color-muted)" }}>
-            Start with the base ($12), then make it yours.
+            Start with the base{byoPrice ? ` (${byoPrice})` : ""}, then make it yours.
           </p>
 
           {/* Dietary notice for BYO */}
@@ -318,21 +285,21 @@ export default function FoodMenuClient({
           {byoItems.length > 0 && (
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 mb-8">
               {byoItems.map((item) => (
-                <MenuItemCard key={item.displayOrder} item={item} />
+                <MenuItemCard key={item.id} item={item} />
               ))}
             </div>
           )}
 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <ByoGroup title="Meats — $2 each" items={BYO_MEATS} filterVegetarian={isVegetarian} filterVegan={isVegan} filterGF={isGF} type="meat" />
-            <ByoGroup title="Veggies — $1 each" items={BYO_VEGGIES} filterVegetarian={isVegetarian} filterVegan={isVegan} filterGF={isGF} type="veggie" />
-            <ByoGroup title="Extra Cheeses — $2 each" items={BYO_CHEESES} filterVegetarian={isVegetarian} filterVegan={isVegan} filterGF={isGF} type="cheese" />
-            <ByoGroup title="Sauces — $0.50 each" items={BYO_SAUCES} filterVegetarian={isVegetarian} filterVegan={isVegan} filterGF={isGF} type="sauce" note="Can be on the side or on the pizza." />
+            {settings.toppingGroups.map((group) => (
+              <ByoGroup key={group.title} title={group.title} items={group.toppings} note={group.note} filterVegetarian={isVegetarian} filterVegan={isVegan} filterGF={isGF} />
+            ))}
           </div>
 
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            <ByoUpgrade label="Cauliflower Crust" price="+$3" note="Not certified vegan — contains dairy" highlight={isGF} />
-            <ByoUpgrade label="Vegan Cheese" price="+$2" note="Oat milk based" highlight={isVegan} />
+            {settings.upgrades.map((u) => (
+              <ByoUpgrade key={u.label} label={u.label} price={u.price} note={u.note} highlight={!!u.highlightFor && activeFilters.includes(u.highlightFor)} />
+            ))}
           </div>
         </section>
 
@@ -347,7 +314,7 @@ export default function FoodMenuClient({
             </p>
             <div className="flex flex-wrap gap-3">
               {snackItems.map((item) => (
-                <div key={item.displayOrder} className="rounded-lg px-5 py-3 text-sm flex items-center gap-4" style={{ backgroundColor: "white", border: "1px solid rgba(0,0,0,0.07)" }}>
+                <div key={item.id} className="rounded-lg px-5 py-3 text-sm flex items-center gap-4" style={{ backgroundColor: "white", border: "1px solid rgba(0,0,0,0.07)" }}>
                   <span className="font-medium" style={{ color: "var(--color-ink)" }}>{item.name}</span>
                   <span className="font-bold" style={{ color: "var(--color-green-text)" }}>{item.price}</span>
                 </div>
@@ -364,7 +331,7 @@ export default function FoodMenuClient({
             </h2>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {dessertItems.map((item) => (
-                <MenuItemCard key={item.displayOrder} item={item} />
+                <MenuItemCard key={item.id} item={item} />
               ))}
             </div>
           </section>
@@ -401,6 +368,11 @@ export default function FoodMenuClient({
   );
 }
 
+/** Big photos only when every pizza in the section has one, so rows stay even. */
+function photoLayout(items: MenuEntry[]): "large" | "thumb" {
+  return items.every((i) => i.photo) ? "large" : "thumb";
+}
+
 // ── Empty state when filter removes all pizzas ──────────────────────────────
 
 function EmptyPizzaState({
@@ -433,35 +405,25 @@ function EmptyPizzaState({
 
 // ── BYO topping group with dietary dimming ──────────────────────────────────
 
-type ToppingItem = {
-  name: string;
-  vegetarian: boolean;
-  vegan: boolean;
-  gf: boolean;
-  recommended?: string;
-};
-
 function ByoGroup({
   title,
   items,
   filterVegetarian,
   filterVegan,
   filterGF,
-  type,
   note,
 }: {
   title: string;
-  items: ToppingItem[];
+  items: Topping[];
   filterVegetarian: boolean;
   filterVegan: boolean;
   filterGF: boolean;
-  type: "meat" | "veggie" | "cheese" | "sauce";
-  note?: string;
+  note?: string | null;
 }) {
-  const filteredOut = (item: ToppingItem) => {
+  const filteredOut = (item: Topping) => {
     if (filterVegan && !item.vegan) return true;
     if (filterVegetarian && !item.vegetarian) return true;
-    if (filterGF && !item.gf) return true;
+    if (filterGF && !item.glutenFree) return true;
     return false;
   };
 
@@ -477,7 +439,7 @@ function ByoGroup({
       <ul className="space-y-1.5">
         {items.map((item) => {
           const dimmed = filteredOut(item);
-          const highlight = showRecommended && !!item.recommended;
+          const highlight = showRecommended && !!item.isRecommendedBase;
           return (
             <li
               key={item.name}
@@ -506,7 +468,7 @@ function ByoGroup({
 
 // ── BYO upgrade row ─────────────────────────────────────────────────────────
 
-function ByoUpgrade({ label, price, note, highlight }: { label: string; price: string; note: string; highlight?: boolean }) {
+function ByoUpgrade({ label, price, note, highlight }: { label: string; price?: string | null; note?: string | null; highlight?: boolean }) {
   return (
     <div
       className="flex items-start justify-between rounded-lg px-4 py-3 transition-all"

@@ -6,8 +6,7 @@ import UntappdEmbed from "./UntappdEmbed";
 import LearnToBrewery from "./LearnToBrewery";
 import MenuSectionNav from "./MenuSectionNav";
 import SpinTheTap from "@/components/ui/SpinTheTap";
-import type { WineItemSeed } from "@/data/menu-appleton";
-import type { DrinkItemSeed } from "@/data/menu-the-falls";
+import type { MenuEntry } from "@/types";
 import type { TapBeer } from "@/lib/untappd-scrape";
 
 const SECTIONS = [
@@ -22,9 +21,9 @@ interface DrinksMenuClientProps {
   breweryId: number;
   menuId: number;
   untappdLabel: string;
-  wineItems: WineItemSeed[];
-  ciderItems: DrinkItemSeed[];
-  naItems: DrinkItemSeed[];
+  wineItems: MenuEntry[];
+  ciderItems: MenuEntry[];
+  naItems: MenuEntry[];
   orderUrl: string;
   locationName: string;
   foodHref: string;
@@ -173,7 +172,7 @@ export default function DrinksMenuClient({
                 </h3>
                 <div className="grid gap-3 sm:grid-cols-2">
                   {sectionItems.map((item) => (
-                    <WineCard key={item.name} item={item} />
+                    <WineCard key={item.id} item={item} />
                   ))}
                 </div>
               </div>
@@ -195,7 +194,7 @@ export default function DrinksMenuClient({
           </h2>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {ciderItems.map((item) => (
-              <DrinkCard key={item.name} item={item} />
+              <DrinkCard key={item.id} item={item} />
             ))}
           </div>
         </section>
@@ -214,7 +213,7 @@ export default function DrinksMenuClient({
           </h2>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {naItems.map((item) => (
-              <DrinkCard key={item.name} item={item} />
+              <DrinkCard key={item.id} item={item} />
             ))}
           </div>
         </section>
@@ -253,7 +252,7 @@ export default function DrinksMenuClient({
   );
 }
 
-function WineCard({ item }: { item: WineItemSeed }) {
+function WineCard({ item }: { item: MenuEntry }) {
   return (
     <div
       className="rounded p-5"
@@ -267,9 +266,9 @@ function WineCard({ item }: { item: WineItemSeed }) {
           >
             {item.name}
           </h4>
-          {item.producer && (
+          {item.origin && (
             <p className="text-xs mt-0.5" style={{ color: "var(--color-teal)" }}>
-              {item.location}
+              {item.origin}
             </p>
           )}
           {item.description && (
@@ -289,7 +288,7 @@ function WineCard({ item }: { item: WineItemSeed }) {
   );
 }
 
-function DrinkCard({ item }: { item: DrinkItemSeed }) {
+function DrinkCard({ item }: { item: MenuEntry }) {
   return (
     <div
       className="rounded p-5"

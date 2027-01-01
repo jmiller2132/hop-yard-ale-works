@@ -1,4 +1,4 @@
-import { LOCATIONS, openingHoursSpecification, type LocationSlug } from "@/lib/location-data";
+import { LOCATIONS, openingHoursSpecification, type LocationInfo } from "@/lib/location-data";
 import { SITE_URL, SOCIAL_PROFILES, absoluteUrl } from "@/lib/site";
 
 const ORGANIZATION_ID = `${SITE_URL}/#organization`;
@@ -41,8 +41,7 @@ export function faqPageJsonLd(faqs: { question: string; answer: string }[]) {
   };
 }
 
-export function locationJsonLd(slug: LocationSlug) {
-  const l = LOCATIONS[slug];
+export function locationJsonLd(l: LocationInfo) {
   return {
     "@context": "https://schema.org",
     "@type": ["Brewery", "Restaurant"],
@@ -59,7 +58,7 @@ export function locationJsonLd(slug: LocationSlug) {
       addressCountry: "US",
     },
     hasMap: l.googleMapsUrl,
-    openingHoursSpecification: openingHoursSpecification(slug),
+    openingHoursSpecification: openingHoursSpecification(l),
     servesCuisine: "Pizza",
     hasMenu: absoluteUrl(l.paths.food),
     acceptsReservations: false,

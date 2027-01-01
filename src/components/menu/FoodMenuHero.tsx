@@ -5,10 +5,12 @@ export default function FoodMenuHero({
   backHref,
   backLabel,
   place,
+  pdfUrl,
 }: {
   backHref: string;
   backLabel: string;
   place: string;
+  pdfUrl: string | null;
 }) {
   return (
     <section
@@ -44,8 +46,9 @@ export default function FoodMenuHero({
           </h1>
           <p className="mt-2 text-sm font-semibold uppercase tracking-wider">{place}</p>
           <p className="mt-1 text-sm">Same food menu at both locations.</p>
+          {pdfUrl && (
           <a
-            href="/menus/food-menu.pdf"
+            href={pdfUrl}
             target="_blank"
             rel="noopener noreferrer"
             className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition-opacity hover:opacity-70"
@@ -57,6 +60,7 @@ export default function FoodMenuHero({
             </svg>
             View PDF
           </a>
+          )}
         </div>
         <img
           src="/look/stamp-black.png"

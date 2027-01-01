@@ -25,7 +25,8 @@ export default function GlobalBanner({ message, linkUrl }: GlobalBannerProps) {
         backgroundColor: "var(--color-seasonal-banner-bg)",
         color: "var(--color-seasonal-banner-text)",
       }}
-      role="banner"
+      role="region"
+      aria-label="Announcement"
     >
       {/* Spacer to balance close button */}
       <span className="w-7 flex-shrink-0" />

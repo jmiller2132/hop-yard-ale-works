@@ -14,12 +14,60 @@ export interface MenuItemSeed {
   displayOrder: number;
 }
 
+// Current specialty pizzas, from the Toast ordering pages (Dec 29, 2026).
 export const APPLETON_FOOD_MENU: MenuItemSeed[] = [
-  // ── The Basics (steadfast) ────────────────────────────────────────
+  {
+    name: "I'm Kind of a Big Dill",
+    description: "Jalapeño Cream Cheese · Mozzarella · Parmesan · Garlic · Smoked Ham · Homemade Pickles · Lemon Zest · Fresh Dill",
+    price: "$17",
+    section: "Our Creations",
+    tags: [],
+    displayOrder: 1,
+  },
+  {
+    name: "The Whole Enchilada",
+    description: "Green Chili & Bean Sauce · Enchilada Sauce · Smoked Cheddar · Chicken · Onion · Cilantro · Avocado-Jalapeño Cream",
+    price: "$17",
+    section: "Our Creations",
+    tags: [],
+    displayOrder: 2,
+  },
+  {
+    name: "Mr. Potato Head",
+    description: "White Sauce · Mozzarella · Sliced Potatoes · Bacon · Chives · Smoked Cheddar · French Onion Sour Cream",
+    price: "$18",
+    section: "Our Creations",
+    tags: [],
+    displayOrder: 3,
+  },
+  {
+    name: "Bianca con Pere",
+    description: "White Sauce · Mozzarella · Parmesan · Pear Ricotta · Cherry Tomato · Garlic · Pesto · Balsamic",
+    price: "$18",
+    section: "Our Creations",
+    tags: ["vegetarian"],
+    displayOrder: 4,
+  },
+  {
+    name: "The Board Meeting",
+    description: "Olive Tapenade · Mozzarella · Blueberry Goat Cheese · Pepperoni · Hot Salami · Onion · Grapes · Honey · Crackers",
+    price: "$19",
+    section: "Our Creations",
+    tags: [],
+    displayOrder: 5,
+  },
+  {
+    name: "Eve's Revenge",
+    description: "Butter · Cinnamon Apples · Oatmeal Cookie · Caramel (Dessert Pizza)",
+    price: "$14",
+    section: "Our Creations",
+    tags: [],
+    displayOrder: 6,
+  },
   {
     name: "Italian Dunkers",
     description:
-      "EVOO · Garlic · Mozzarella · Red Sauce as Dip (Cut in Strips)",
+      "EVOO · Garlic · Mozzarella · Red Sauce as Dip (Cut in Strips). Red sauce for dipping is not vegetarian.",
     price: "$12",
     section: "The Basics",
     tags: ["vegetarian"],
@@ -74,67 +122,12 @@ export const APPLETON_FOOD_MENU: MenuItemSeed[] = [
     tags: [],
     displayOrder: 13,
   },
-  // ── Our Creations (rotating ~every 2 months) ──────────────────────
-  {
-    name: "Watermelon Sugar Pie",
-    description:
-      "Oil · Garlic · Herb Chèvre · Smoked Tomato · Jalapeño · Mint · Watermelon · Jalapeño-Lime Vinaigrette · Honey Crystals",
-    price: "$16",
-    section: "Our Creations",
-    tags: ["vegetarian"],
-    displayOrder: 1,
-  },
-  {
-    name: "Should'a Been a Cowboy",
-    description:
-      "Jalapeño Aioli · Cheddar · Meat Block Hot Dogs · Bacon · Sautéed Onion · BBQ · Chili Cheese Fritos",
-    price: "$17",
-    section: "Our Creations",
-    tags: [],
-    displayOrder: 2,
-  },
-  {
-    name: "Catalina Wine Mixer",
-    description:
-      "Red Sauce · Herb Chèvre · Garlic · Basil · Oregano · Sautéed Onion · Bacon · Orange Honey",
-    price: "$17",
-    section: "Our Creations",
-    tags: [],
-    displayOrder: 3,
-  },
-  {
-    name: "Cheeseburger in Paradise",
-    description:
-      "Mac Sauce · Cheddar · Ground Beef · Onion · Pickles · Tomato · Lettuce · House-Made Ketchup · Sesame Seeds",
-    price: "$18",
-    section: "Our Creations",
-    tags: [],
-    displayOrder: 4,
-  },
-  {
-    name: "The Italian Job",
-    description:
-      "Pesto · Fresh Mozzarella · Garlic · Sliced Tomato · Blackberry-Ginger Balsamic",
-    price: "$16",
-    section: "Our Creations",
-    tags: ["vegetarian"],
-    displayOrder: 5,
-  },
-  {
-    name: "Big Bang-Bang Theory",
-    description:
-      "Bang Sauce · Mozzarella · Chicken · Onion · Red Pepper · Fresh Cucumber · Sugar Snap Pea Pods · Cilantro",
-    price: "$17",
-    section: "Our Creations",
-    tags: [],
-    displayOrder: 6,
-  },
   {
     name: "99 Corvette",
     description:
       "Red Sauce · Mozzarella · Garlic · Basil · Pepperoni · Ricotta · Hot Honey",
     price: "$17",
-    section: "Our Creations",
+    section: "The Basics",
     tags: [],
     displayOrder: 14,
   },
@@ -143,11 +136,10 @@ export const APPLETON_FOOD_MENU: MenuItemSeed[] = [
     description:
       "White Sauce · Mozzarella · Pepperoni · Garlic · Basil · Jalapeño · Pepperoncini",
     price: "$16",
-    section: "Our Creations",
+    section: "The Basics",
     tags: [],
     displayOrder: 15,
   },
-  // ── Snacks ────────────────────────────────────────────────────────
   {
     name: "Popcorn",
     description: "House popcorn.",
@@ -164,7 +156,6 @@ export const APPLETON_FOOD_MENU: MenuItemSeed[] = [
     tags: ["vegan", "glutenFree"],
     displayOrder: 21,
   },
-  // ── Dessert ──────────────────────────────────────────────────────
   {
     name: "Cookie-Za",
     description:
@@ -174,14 +165,13 @@ export const APPLETON_FOOD_MENU: MenuItemSeed[] = [
     tags: [],
     displayOrder: 16,
   },
-  // ── Build Your Own ───────────────────────────────────────────────
   {
     name: "Build Your Own — Base",
     description:
       "House-made, wood-fired tomato sauce & Mozzarella Cheese. Add toppings below.",
     price: "$12",
     section: "Build Your Own",
-    tags: ["vegetarian"],
+    tags: [],
     displayOrder: 17,
   },
 ];
@@ -331,20 +321,6 @@ export type { DrinkItemSeed };
 
 export const APPLETON_CIDERS_SELTZERS: DrinkItemSeed[] = [
   {
-    name: "Untitled Art: Florida Seltzer — Blood Orange Pomegranate",
-    description: "Hard seltzer made with real fruit juice. Rich, fruit-forward flavor. 12 oz can.",
-    price: "$7",
-    section: "Ciders & Seltzers",
-    displayOrder: 1,
-  },
-  {
-    name: "Untitled Art: Florida Seltzer — Blackberry Agave",
-    description: "Hard seltzer made with real fruit juice. Rich, fruit-forward flavor. 12 oz can.",
-    price: "$7",
-    section: "Ciders & Seltzers",
-    displayOrder: 2,
-  },
-  {
     name: "Humble Forager: Humble Bumble",
     description:
       "Gluten-free buzzed seltzer made with 100% real fruit and natural honey. Rotating flavors. 16 oz can.",
@@ -359,14 +335,6 @@ export const APPLETON_CIDERS_SELTZERS: DrinkItemSeed[] = [
     price: "$7",
     section: "Ciders & Seltzers",
     displayOrder: 4,
-  },
-  {
-    name: "Hinterland: Saving Gracie Vienna Lager",
-    description: "Gluten-free beer. 5% ABV. 12 oz can.",
-    price: "$5",
-    section: "Ciders & Seltzers",
-    tags: ["glutenFree"],
-    displayOrder: 5,
   },
 ];
 
@@ -386,34 +354,6 @@ export const APPLETON_NA: DrinkItemSeed[] = [
     section: "Non-Alcoholic",
     tags: ["glutenFree"],
     displayOrder: 2,
-  },
-  {
-    name: "Untitled Art — N/A Grapefruit Radler",
-    description: "Non-alcoholic beer. 12 oz can.",
-    price: "$5",
-    section: "Non-Alcoholic",
-    displayOrder: 3,
-  },
-  {
-    name: "Untitled Art — N/A Italian Pilsner",
-    description: "Non-alcoholic beer. 12 oz can.",
-    price: "$5",
-    section: "Non-Alcoholic",
-    displayOrder: 4,
-  },
-  {
-    name: "Untitled Art — N/A Juicy IPA",
-    description: "Non-alcoholic IPA. 12 oz can.",
-    price: "$5",
-    section: "Non-Alcoholic",
-    displayOrder: 5,
-  },
-  {
-    name: "Untitled Art — N/A Mango Dragonfruit Sour",
-    description: "Non-alcoholic sour. 12 oz can.",
-    price: "$5",
-    section: "Non-Alcoholic",
-    displayOrder: 6,
   },
   {
     name: "Liquid Death Canned Water",
@@ -436,13 +376,6 @@ export const APPLETON_NA: DrinkItemSeed[] = [
     price: "$3.50",
     section: "Non-Alcoholic",
     displayOrder: 9,
-  },
-  {
-    name: "Potosi Orange Cream Soda",
-    description: "Craft orange cream soda from Potosi Brewing Co. 12 oz bottle.",
-    price: "$3.50",
-    section: "Non-Alcoholic",
-    displayOrder: 10,
   },
   {
     name: "Mexican Coca-Cola",

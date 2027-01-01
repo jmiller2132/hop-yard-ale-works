@@ -2,14 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
 import { UNTAPPD_CONFIG } from "@/lib/untappd";
-import { LOCATIONS } from "@/lib/location-data";
+import { getDrinkItems } from "@/lib/menu";
+import { getLocations } from "@/lib/sanity/locations";
 import { fetchAllTapBeers } from "@/lib/untappd-scrape";
-import {
-  APPLETON_WINE_MENU,
-  APPLETON_CIDERS_SELTZERS,
-  APPLETON_NA,
-  APPLETON_NA_WINE,
-} from "@/data/menu-appleton";
 import DrinksMenuClient from "@/components/menu/DrinksMenuClient";
 import StickyOrderBar from "@/components/menu/StickyOrderBar";
 import LocationContextBar from "@/components/layout/LocationContextBar";
@@ -23,13 +18,14 @@ export const metadata: Metadata = {
 };
 
 const config = UNTAPPD_CONFIG["appleton"];
-const ORDER_URL = LOCATIONS.appleton.orderOnlineUrl;
 
 export default async function AppletonDrinksMenuPage() {
-  const [allNa, tapBeers] = await Promise.all([
-    Promise.resolve([...APPLETON_NA, ...APPLETON_NA_WINE]),
+  const [drinks, locations, tapBeers] = await Promise.all([
+    getDrinkItems("appleton"),
+    getLocations(),
     fetchAllTapBeers([{ breweryId: config.breweryId, menuId: config.menuId }]).catch(() => []),
   ]);
+  const orderUrl = locations["appleton"].orderOnlineUrl;
 
   return (
     <>
@@ -72,16 +68,16 @@ export default async function AppletonDrinksMenuPage() {
         breweryId={config.breweryId}
         menuId={config.menuId}
         untappdLabel={config.label}
-        wineItems={APPLETON_WINE_MENU}
-        ciderItems={APPLETON_CIDERS_SELTZERS}
-        naItems={allNa}
-        orderUrl={ORDER_URL}
+        wineItems={drinks.wine}
+        ciderItems={drinks.cider}
+        naItems={drinks.na}
+        orderUrl={orderUrl}
         locationName="Appleton"
         foodHref="/appleton-food-menu/"
         tapBeers={tapBeers}
       />
 
-      <StickyOrderBar href={ORDER_URL} locationName="Appleton" />
+      <StickyOrderBar href={orderUrl} locationName="Appleton" />
     </>
   );
 }

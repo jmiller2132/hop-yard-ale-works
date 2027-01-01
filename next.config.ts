@@ -18,6 +18,12 @@ const LEGACY_REDIRECTS: [source: string, destination: string][] = [
   ["/beer-menu-menomonee-falls/", "/the-falls-drinks-menu/"],
   // Order Online standalone page → home
   ["/order-online/", "/"],
+  ["/order-online-the-falls/", "/the-falls/"],
+  // Old WooCommerce pages (the shop had no products)
+  ["/shop/", "/"],
+  ["/cart/", "/"],
+  ["/checkout/", "/"],
+  ["/my-account/", "/"],
 ];
 
 const BASE_SECURITY_HEADERS = [

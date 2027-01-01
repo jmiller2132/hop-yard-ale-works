@@ -2,15 +2,8 @@
 
 import { useState } from "react";
 import Link from "next/link";
-
-interface EmployeePick {
-  employeeName: string;
-  location: "appleton" | "the-falls";
-  pickType: "drinking" | "eating";
-  itemName: string;
-  message?: string;
-  staffBio?: string;
-}
+import type { LocationSlug } from "@/lib/location-data";
+import type { EmployeePick } from "@/types";
 
 interface EmployeePickCardProps {
   pick: EmployeePick;
@@ -91,63 +84,15 @@ export default function EmployeePickCard({ pick }: EmployeePickCardProps) {
   );
 }
 
-// ─── Dummy picks ────────────────────────────────────────────────────────────
-
-const ALL_PICKS: EmployeePick[] = [
-  // Appleton
-  {
-    employeeName: "Devon",
-    location: "appleton",
-    pickType: "drinking",
-    itemName: "Flight of the Nectaron",
-    message: "Every single time.",
-    staffBio: "Devon has been behind the Appleton bar long enough to have strong opinions about hop varieties. The Nectaron always wins.",
-  },
-  {
-    employeeName: "Jeff",
-    location: "appleton",
-    pickType: "eating",
-    itemName: "Catalina Wine Mixer",
-    message: "Don't overthink it.",
-    staffBio: "Jeff will tell you he's tried every pizza on the menu. He's not wrong. The Catalina Wine Mixer keeps coming out on top.",
-  },
-  {
-    employeeName: "Shandi",
-    location: "appleton",
-    pickType: "drinking",
-    itemName: "Overzealous Mariachi Band",
-    message: "The name alone should sell you.",
-    staffBio: "Shandi picked this one before she even finished the pint. Says the name matches the energy.",
-  },
-  // The Falls
-  {
-    employeeName: "Paris",
-    location: "the-falls",
-    pickType: "drinking",
-    itemName: "Mossie's Irish Stout",
-    message: "Smooth every time. No notes.",
-    staffBio: "Paris has been at The Falls since nearly the beginning. Her go-to hasn't changed in months.",
-  },
-  {
-    employeeName: "Riley",
-    location: "the-falls",
-    pickType: "eating",
-    itemName: "Should'a Been a Cowboy",
-    message: "Get the ranch on the side. Trust me.",
-    staffBio: "Riley will recommend this pizza to literally anyone who asks. And some who don't.",
-  },
-  {
-    employeeName: "Dave",
-    location: "the-falls",
-    pickType: "drinking",
-    itemName: "Running Teeth First",
-    message: "Ask me what's in it. I dare you.",
-    staffBio: "Dave has been pouring at The Falls long enough to know that the answer is always Running Teeth First.",
-  },
-];
-
-export function EmployeePickSection({ locationSlug }: { locationSlug: string }) {
-  const picks = ALL_PICKS.filter((p) => p.location === locationSlug);
+/** Staff picks from Sanity. Renders nothing when a location has none. */
+export function EmployeePickSection({
+  picks,
+  locationSlug,
+}: {
+  picks: EmployeePick[];
+  locationSlug: LocationSlug;
+}) {
+  if (picks.length === 0) return null;
   const drinksHref = `/${locationSlug}-drinks-menu/`;
   return (
     <section className="section-padding" style={{ backgroundColor: "var(--color-warm-white)" }}>
@@ -157,7 +102,7 @@ export function EmployeePickSection({ locationSlug }: { locationSlug: string }) 
         </h2>
         <div className="grid gap-4 sm:grid-cols-3">
           {picks.map((pick) => (
-            <EmployeePickCard key={pick.employeeName} pick={pick} />
+            <EmployeePickCard key={pick._id} pick={pick} />
           ))}
         </div>
         <p className="mt-4 text-xs" style={{ color: "var(--color-muted)" }}>

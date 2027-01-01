@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { track } from "@vercel/analytics";
 import { answer, redactForLogging, type ChatContext, type ChatLink } from "@/lib/chatbot";
 import { locationFromPath, readStoredLocation } from "@/lib/location-data";
+import { useLocations } from "@/components/layout/LocationsProvider";
 
 interface Message {
   id: string;
@@ -15,7 +16,6 @@ interface Message {
 
 interface ChatBotProps {
   faqs: ChatContext["faqs"];
-  holidayOverrides: ChatContext["holidayOverrides"];
 }
 
 const WELCOME: Message = {
@@ -28,7 +28,8 @@ function uid() {
   return Math.random().toString(36).slice(2);
 }
 
-export default function ChatBot({ faqs, holidayOverrides }: ChatBotProps) {
+export default function ChatBot({ faqs }: ChatBotProps) {
+  const locations = useLocations();
   const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([WELCOME]);
@@ -77,7 +78,7 @@ export default function ChatBot({ faqs, holidayOverrides }: ChatBotProps) {
 
     setTimeout(() => {
       const location = locationFromPath(pathname) ?? readStoredLocation();
-      const { intent, ...response } = answer(text, { location, faqs, holidayOverrides });
+      const { intent, ...response } = answer(text, { location, faqs, locations });
       if (intent === "fallback" || intent.startsWith("unposted:")) {
         track("Chatbot unanswered", {
           question: redactForLogging(text),
@@ -89,7 +90,7 @@ export default function ChatBot({ faqs, holidayOverrides }: ChatBotProps) {
       setMessages((prev) => [...prev, botMsg]);
       setIsTyping(false);
     }, 600);
-  }, [input, pathname, faqs, holidayOverrides]);
+  }, [input, pathname, faqs, locations]);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Enter" && !e.shiftKey) {

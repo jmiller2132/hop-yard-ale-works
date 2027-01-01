@@ -13,6 +13,7 @@ import {
   readStoredLocation,
   type LocationSlug,
 } from "@/lib/location-data";
+import { useLocations } from "@/components/layout/LocationsProvider";
 import type { SeasonalTheme } from "@/types";
 
 interface GlobalHeaderProps {
@@ -204,15 +205,6 @@ export default function GlobalHeader({ activeTheme }: GlobalHeaderProps) {
         className="sticky top-0 z-50 w-full border-b border-black/5"
         style={{ backgroundColor: "var(--color-warm-white)" }}
       >
-        {/* Seasonal banner */}
-        {activeTheme?.bannerMessage && (
-          <div
-            className="py-2 px-4 text-center text-sm font-medium text-white"
-            style={{ backgroundColor: "var(--color-seasonal-cta)" }}
-          >
-            {activeTheme.bannerMessage}
-          </div>
-        )}
 
         <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-4 sm:px-6">
           {/* Logo */}
@@ -362,6 +354,7 @@ function LocationPicker() {
 
 /** Direct Toast link when the location is known; otherwise a two-option menu. */
 function OrderButton({ location }: { location: LocationSlug | null }) {
+  const locations = useLocations();
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -387,7 +380,7 @@ function OrderButton({ location }: { location: LocationSlug | null }) {
   if (location) {
     return (
       <a
-        href={LOCATIONS[location].orderOnlineUrl}
+        href={locations[location].orderOnlineUrl}
         target="_blank"
         rel="noopener noreferrer"
         className={buttonClass}
@@ -421,7 +414,7 @@ function OrderButton({ location }: { location: LocationSlug | null }) {
           {(Object.keys(LOCATIONS) as LocationSlug[]).map((slug) => (
             <li key={slug}>
               <a
-                href={LOCATIONS[slug].orderOnlineUrl}
+                href={locations[slug].orderOnlineUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => setOpen(false)}
@@ -493,6 +486,7 @@ function MobileMenu({
     return () => document.removeEventListener("keydown", onKey);
   }, [open, onClose]);
 
+  const locations = useLocations();
   const orderLocations: LocationSlug[] = currentLocation
     ? [currentLocation]
     : (Object.keys(LOCATIONS) as LocationSlug[]);
@@ -636,7 +630,7 @@ function MobileMenu({
             {orderLocations.map((slug) => (
               <a
                 key={slug}
-                href={LOCATIONS[slug].orderOnlineUrl}
+                href={locations[slug].orderOnlineUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={onClose}
