@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import ContactForm from "@/components/contact/ContactForm";
-import { LOCATIONS, addressLines, hoursSummary, type LocationSlug } from "@/lib/location-data";
+import { addressLines, hoursSummary, type LocationSlug } from "@/lib/location-data";
+import { getLocations } from "@/lib/sanity/locations";
+
+export const revalidate = 3600;
 
 export const metadata: Metadata = {
   title: "Contact Us",
@@ -22,7 +25,8 @@ const locations: { key: LocationSlug; label: string; note: string }[] = [
   },
 ];
 
-export default function ContactPage() {
+export default async function ContactPage() {
+  const info = await getLocations();
   return (
     <>
       {/* Hero */}
@@ -48,7 +52,7 @@ export default function ContactPage() {
             {/* Info panel — shows after the form on mobile, beside it on desktop */}
             <div className="order-2 lg:order-1 space-y-8">
               {locations.map(({ key, label, note }) => {
-                const data = LOCATIONS[key];
+                const data = info[key];
                 return (
                   <div key={key}>
                     <h2 className="font-heading text-base font-bold mb-3" style={{ color: "var(--color-ink)" }}>
@@ -58,7 +62,7 @@ export default function ContactPage() {
                       {note}
                     </p>
                     <address className="not-italic text-sm space-y-1" style={{ color: "var(--color-ink)" }}>
-                      {addressLines(key).map((line) => (
+                      {addressLines(data).map((line) => (
                         <span key={line} className="block">{line}</span>
                       ))}
                     </address>
@@ -72,7 +76,7 @@ export default function ContactPage() {
                       Get directions ↗
                     </a>
                     <ul className="mt-3 space-y-0.5">
-                      {hoursSummary(key).map((line) => (
+                      {hoursSummary(data).map((line) => (
                         <li key={line.days} className="text-sm" style={{ color: "var(--color-muted)" }}>
                           {line.days} &nbsp;{line.hours}
                         </li>

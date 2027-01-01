@@ -1,9 +1,10 @@
 import Link from "next/link";
 import Image from "next/image";
 import { sanityClient } from "@/lib/sanity/client";
-import { locationsQuery, taproomPhotosQuery, activeSeasonalThemeQuery } from "@/lib/sanity/queries";
+import { taproomPhotosQuery, activeSeasonalThemeQuery } from "@/lib/sanity/queries";
 import { isLateNight } from "@/lib/hours";
-import { LOCATIONS, hoursSummaryText, locationForBadge } from "@/lib/location-data";
+import { LOCATIONS, badgeLocation, hoursSummaryText } from "@/lib/location-data";
+import { getLocations } from "@/lib/sanity/locations";
 import { organizationJsonLd } from "@/lib/structured-data";
 import { jsonLdString } from "@/lib/site";
 import OpenClosedBadgeLive from "@/components/ui/OpenClosedBadgeLive";
@@ -18,7 +19,7 @@ import TiltCard from "@/components/ui/TiltCard";
 import FloatingBubbles from "@/components/ui/FloatingBubbles";
 import ShareNightButtons from "@/components/ui/ShareNightButtons";
 import type { Metadata } from "next";
-import type { Location, TaproomPhoto, SeasonalTheme } from "@/types";
+import type { TaproomPhoto, SeasonalTheme } from "@/types";
 
 export const revalidate = 900;
 
@@ -49,19 +50,13 @@ export const metadata: Metadata = {
 
 export default async function HomePage() {
   const [locations, photos, activeTheme] = await Promise.all([
-    sanityClient.fetch<Location[]>(locationsQuery).catch(() => [] as Location[]),
+    getLocations(),
     sanityClient.fetch<TaproomPhoto[]>(taproomPhotosQuery).catch(() => [] as TaproomPhoto[]),
     sanityClient.fetch<SeasonalTheme | null>(activeSeasonalThemeQuery).catch(() => null),
   ]);
 
-  const appleton = locationForBadge(
-    "appleton",
-    locations.find((l) => l.slug?.current === "appleton")
-  );
-  const theFalls = locationForBadge(
-    "the-falls",
-    locations.find((l) => l.slug?.current === "the-falls")
-  );
+  const appleton = locations.appleton;
+  const theFalls = locations["the-falls"];
 
   const appletonOrderUrl = appleton.orderOnlineUrl;
   const fallsOrderUrl = theFalls.orderOnlineUrl;
@@ -126,8 +121,8 @@ export default async function HomePage() {
             <LocationHeroCard
               name="Appleton"
               tagline="The original taproom & brewhouse."
-              locationHours={appleton}
-              hoursNote={hoursSummaryText("appleton")}
+              locationHours={badgeLocation(appleton)}
+              hoursNote={hoursSummaryText(appleton)}
               href="/appleton/"
               orderHref={appletonOrderUrl}
             />
@@ -135,8 +130,8 @@ export default async function HomePage() {
               name="Menomonee Falls"
               mobileName="The Falls"
               tagline="Craft beer and wood-fired pizza in the heart of the Falls."
-              locationHours={theFalls}
-              hoursNote={hoursSummaryText("the-falls")}
+              locationHours={badgeLocation(theFalls)}
+              hoursNote={hoursSummaryText(theFalls)}
               href="/the-falls/"
               orderHref={fallsOrderUrl}
             />
@@ -293,24 +288,24 @@ export default async function HomePage() {
             <LocationCard
               name="Appleton"
               address="512 W Northland Ave, Appleton WI"
-              hoursNote={hoursSummaryText("appleton")}
-              locationHours={appleton}
+              hoursNote={hoursSummaryText(appleton)}
+              locationHours={badgeLocation(appleton)}
               foodHref={LOCATIONS.appleton.paths.food}
               drinksHref={LOCATIONS.appleton.paths.drinks}
               orderHref={appletonOrderUrl}
               locationHref={LOCATIONS.appleton.paths.home}
-              mapsHref={LOCATIONS.appleton.googleMapsUrl}
+              mapsHref={appleton.googleMapsUrl}
             />
             <LocationCard
               name="Menomonee Falls"
               address="N88W16521 Main St, Menomonee Falls WI"
-              hoursNote={hoursSummaryText("the-falls")}
-              locationHours={theFalls}
+              hoursNote={hoursSummaryText(theFalls)}
+              locationHours={badgeLocation(theFalls)}
               foodHref={LOCATIONS["the-falls"].paths.food}
               drinksHref={LOCATIONS["the-falls"].paths.drinks}
               orderHref={fallsOrderUrl}
               locationHref={LOCATIONS["the-falls"].paths.home}
-              mapsHref={LOCATIONS["the-falls"].googleMapsUrl}
+              mapsHref={theFalls.googleMapsUrl}
             />
           </div>
         </div>

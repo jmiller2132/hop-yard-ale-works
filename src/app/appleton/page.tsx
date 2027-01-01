@@ -2,15 +2,16 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { sanityClient } from "@/lib/sanity/client";
-import { locationBySlugQuery, liveMusicTodayQuery } from "@/lib/sanity/queries";
-import { LOCATIONS, addressLines, hoursRows, locationForBadge } from "@/lib/location-data";
+import { employeePicksQuery, liveMusicTodayQuery } from "@/lib/sanity/queries";
+import { addressLines, badgeLocation, hoursRows } from "@/lib/location-data";
+import { getLocations } from "@/lib/sanity/locations";
 import { locationJsonLd } from "@/lib/structured-data";
 import { jsonLdString } from "@/lib/site";
 import OpenClosedBadgeLive from "@/components/ui/OpenClosedBadgeLive";
 import HoursTable from "@/components/ui/HoursTable";
 import WeatherNudge from "@/components/ui/WeatherNudge";
 import { EmployeePickSection } from "@/components/ui/EmployeePickCard";
-import type { Location } from "@/types";
+import type { EmployeePick } from "@/types";
 
 export const revalidate = 900;
 
@@ -20,14 +21,8 @@ export const metadata: Metadata = {
     "Craft beer brewed on site and wood-fired pizza at 512 W Northland Ave, Appleton, WI. Hours, menus, directions, and online ordering.",
 };
 
-const INFO = LOCATIONS.appleton;
-
 export default async function AppletonPage() {
-  const cms = await sanityClient
-    .fetch<Location | null>(locationBySlugQuery, { slug: "appleton" })
-    .catch(() => null);
-
-  const location = locationForBadge("appleton", cms);
+  const info = (await getLocations())["appleton"];
 
   const todayChicago = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago" }).format(
     new Date()
@@ -39,13 +34,17 @@ export default async function AppletonPage() {
 
   const hasLiveMusicToday = liveMusicCount > 0;
 
-  const orderUrl = location.orderOnlineUrl;
+  const picks = await sanityClient
+    .fetch<EmployeePick[]>(employeePicksQuery, { slug: "appleton" })
+    .catch(() => [] as EmployeePick[]);
+
+  const orderUrl = info.orderOnlineUrl;
 
   return (
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: jsonLdString(locationJsonLd("appleton")) }}
+        dangerouslySetInnerHTML={{ __html: jsonLdString(locationJsonLd(info)) }}
       />
 
       {/* Hero */}
@@ -61,10 +60,10 @@ export default async function AppletonPage() {
           <h1 className="font-display text-5xl sm:text-7xl uppercase leading-[0.9] text-white">
             Appleton
           </h1>
-          <p className="mt-2 text-white/80 text-lg">The original taproom.</p>
+          <p className="mt-2 text-white/80 text-lg">{info.tagline}</p>
 
           <div className="mt-3 flex items-center gap-3 flex-wrap">
-            <OpenClosedBadgeLive location={location} />
+            <OpenClosedBadgeLive location={badgeLocation(info)} />
             {hasLiveMusicToday && (
               <span
                 className="text-sm font-medium px-2.5 py-1 rounded-full"
@@ -138,9 +137,9 @@ export default async function AppletonPage() {
               <h2 className="font-heading text-xl font-bold mb-4" style={{ color: "var(--color-ink)" }}>
                 Hours
               </h2>
-              <HoursTable rows={hoursRows("appleton")} />
+              <HoursTable rows={hoursRows(info)} holidays={info.holidays} />
               <p className="mt-3 text-base leading-relaxed sm:text-sm" style={{ color: "var(--color-muted)" }}>
-                {INFO.kitchenNote} Hours subject to change on holidays.
+                {info.kitchenNote} Hours subject to change on holidays.
               </p>
               <WeatherNudge locationSlug="appleton" drinksHref="/appleton-drinks-menu/" />
             </div>
@@ -151,12 +150,12 @@ export default async function AppletonPage() {
                 Find Us
               </h2>
               <address className="not-italic text-base leading-relaxed sm:text-sm" style={{ color: "var(--color-ink)" }}>
-                {addressLines("appleton")[0]}<br />
-                {addressLines("appleton")[1]}
+                {addressLines(info)[0]}<br />
+                {addressLines(info)[1]}
               </address>
               <p className="mt-4">
                 <a
-                  href={INFO.googleMapsUrl}
+                  href={info.googleMapsUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1.5 rounded-md px-4 py-2 text-sm font-semibold min-h-[44px]"
@@ -192,7 +191,7 @@ export default async function AppletonPage() {
         </div>
       </section>
 
-      <EmployeePickSection locationSlug="appleton" />
+      <EmployeePickSection picks={picks} locationSlug="appleton" />
 
       {/* Photo grid — all landscape 4:3, consistent height */}
       <section aria-label="Appleton photos" style={{ backgroundColor: "#1c1c1c" }}>

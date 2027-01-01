@@ -6,18 +6,18 @@ import { taproomPhotoSchema } from "./taproomPhoto";
 import { seasonalThemeSchema } from "./seasonalTheme";
 import { globalConfigSchema } from "./globalConfig";
 import { faqSchema } from "./faq";
-import { contactSubmissionSchema } from "./contactSubmission";
+import { foodMenuSchema } from "./foodMenu";
 import { tapRushBoardSchema } from "./tapRushBoard";
 
 export const schemaTypes = [
   locationSchema,
   menuItemSchema,
+  foodMenuSchema,
   employeePickSchema,
   eventSchema,
   taproomPhotoSchema,
   seasonalThemeSchema,
   globalConfigSchema,
   faqSchema,
-  contactSubmissionSchema,
   tapRushBoardSchema,
 ];

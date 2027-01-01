@@ -6,6 +6,8 @@ import { SpeedInsights } from "@vercel/speed-insights/next";
 import "./globals.css";
 import GlobalHeader from "@/components/layout/GlobalHeader";
 import GlobalFooter from "@/components/layout/GlobalFooter";
+import LocationsProvider from "@/components/layout/LocationsProvider";
+import PublicOnly from "@/components/layout/PublicOnly";
 import GlobalBanner from "@/components/layout/GlobalBanner";
 import ChatBot from "@/components/chat/ChatBotLazy";
 import KonamiCode from "@/components/ui/KonamiCode";
@@ -13,11 +15,11 @@ import TabTitleInactivity from "@/components/ui/TabTitleInactivity";
 import ScrollProgressBar from "@/components/ui/ScrollProgressBar";
 import BackToTop from "@/components/ui/BackToTop";
 import { sanityClient } from "@/lib/sanity/client";
-import { activeSeasonalThemeQuery, chatbotDataQuery, globalConfigQuery } from "@/lib/sanity/queries";
-import type { SeasonalTheme, GlobalConfig, HolidayOverride } from "@/types";
+import { activeSeasonalThemeQuery, chatFaqsQuery, globalConfigQuery } from "@/lib/sanity/queries";
+import type { SeasonalTheme, GlobalConfig } from "@/types";
 import type { ChatFaq } from "@/lib/chatbot";
-import type { LocationSlug } from "@/lib/location-data";
-import { isLateNight } from "@/lib/hours";
+import { getLocations } from "@/lib/sanity/locations";
+import { chicagoNow, dateKey, isLateNight } from "@/lib/hours";
 import { IS_PRODUCTION_DEPLOY, SITE_URL } from "@/lib/site";
 
 const zillaSlab = Zilla_Slab({
@@ -98,24 +100,27 @@ export default async function RootLayout({
   children: React.ReactNode;
 }) {
   // Fetch global data server-side
-  const [activeTheme, globalConfig, chatbotData] = await Promise.all([
+  const [activeTheme, globalConfig, chatFaqs, locations] = await Promise.all([
     sanityClient
-      .fetch<SeasonalTheme | null>(activeSeasonalThemeQuery)
+      .fetch<SeasonalTheme | null>(activeSeasonalThemeQuery, { today: dateKey(chicagoNow()) })
       .catch(() => null),
     sanityClient
       .fetch<GlobalConfig | null>(globalConfigQuery)
       .catch(() => null),
     sanityClient
-      .fetch<{
-        faqs: ChatFaq[];
-        locations: { slug: string; holidayOverrides: HolidayOverride[] | null }[];
-      }>(chatbotDataQuery)
-      .catch(() => null),
+      .fetch<ChatFaq[]>(chatFaqsQuery)
+      .catch(() => [] as ChatFaq[]),
+    getLocations(),
   ]);
 
-  const chatHolidayOverrides: Partial<Record<LocationSlug, HolidayOverride[]>> = Object.fromEntries(
-    (chatbotData?.locations ?? []).map((l) => [l.slug, l.holidayOverrides ?? []]),
-  );
+  // The announcement in Site settings wins over a seasonal theme's message.
+  const announcement = globalConfig?.globalBanner;
+  const banner =
+    announcement?.isActive && announcement.text
+      ? { text: announcement.text, linkUrl: announcement.linkUrl }
+      : activeTheme?.bannerMessage
+        ? { text: activeTheme.bannerMessage, linkUrl: activeTheme.bannerLinkUrl }
+        : null;
 
   const themeAttr =
     activeTheme?.accentPalette && activeTheme.accentPalette !== "default"
@@ -138,15 +143,14 @@ export default async function RootLayout({
         >
           Skip to main content
         </a>
-        {activeTheme?.bannerMessage && (
-          <GlobalBanner
-            message={activeTheme.bannerMessage}
-            linkUrl={activeTheme.bannerLinkUrl ?? undefined}
-          />
-        )}
-        <GlobalHeader activeTheme={activeTheme} />
-        <main id="main-content" className="flex-1">{children}</main>
-        <GlobalFooter config={globalConfig} />
+        <LocationsProvider locations={locations}>
+          <PublicOnly>
+            {banner && <GlobalBanner message={banner.text} linkUrl={banner.linkUrl ?? undefined} />}
+            <GlobalHeader activeTheme={activeTheme} />
+          </PublicOnly>
+          <main id="main-content" className="flex-1">{children}</main>
+          <PublicOnly>
+            <GlobalFooter config={globalConfig} />
         {lateNight && (
           <p
             className="fixed bottom-0 left-0 right-0 text-center text-xs py-1.5 pointer-events-none z-40"
@@ -155,11 +159,13 @@ export default async function RootLayout({
             You&apos;re up late. So is the dough.
           </p>
         )}
-        <ChatBot faqs={chatbotData?.faqs ?? []} holidayOverrides={chatHolidayOverrides} />
-        <KonamiCode />
-        <TabTitleInactivity />
-        <ScrollProgressBar />
-        <BackToTop />
+            <ChatBot faqs={chatFaqs} />
+            <KonamiCode />
+            <TabTitleInactivity />
+            <ScrollProgressBar />
+            <BackToTop />
+          </PublicOnly>
+        </LocationsProvider>
         <Analytics />
         <SpeedInsights />
       </body>

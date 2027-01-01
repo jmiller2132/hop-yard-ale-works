@@ -10,12 +10,6 @@ export const seasonalThemeSchema = defineType({
     defineField({ name: "bannerMessage", title: "Global Banner Message", type: "string" }),
     defineField({ name: "bannerLinkUrl", title: "Banner Link URL (optional)", type: "url" }),
     defineField({
-      name: "heroImages",
-      title: "Hero Image Overrides",
-      type: "array",
-      of: [{ type: "image", options: { hotspot: true } }],
-    }),
-    defineField({
       name: "logoOverride",
       title: "Logo Override Image",
       type: "image",
@@ -36,14 +30,14 @@ export const seasonalThemeSchema = defineType({
       ]},
       initialValue: "default",
     }),
-    defineField({ name: "startDate", title: "Start Date", type: "date" }),
-    defineField({ name: "endDate", title: "End Date", type: "date" }),
+    defineField({ name: "startDate", title: "Start Date", type: "date", description: "Optional. The theme waits for this date even if it is switched on." }),
+    defineField({ name: "endDate", title: "End Date", type: "date", description: "Optional. The theme turns itself off after this date." }),
     defineField({
       name: "isActive",
-      title: "Active Now",
+      title: "Switched on",
       type: "boolean",
       initialValue: false,
-      description: "Only one theme should be active at a time. Flip this to activate/deactivate.",
+      description: "Only one theme should be active at a time. It only shows between the dates above, if you set them.",
     }),
   ],
   preview: {

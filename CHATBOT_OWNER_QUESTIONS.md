@@ -28,7 +28,7 @@ is off.
 
 | FAQ question | Answer |
 |---|---|
-| Do you sell beer to go? | Yes — we sell 4-packs of select beers to go. |
+| Do you sell beer to go? | Yes — we sell 6-packs of 12 oz cans of select beers to go. |
 | Do you sell gift cards? | Yes — gift cards are available in person and online. |
 | What forms of payment do you take? | Cash, credit and debit cards, and tap to pay, including Apple Pay and Google Pay. With tap to pay, we can't keep a tab open — you'll close out each time. |
 | Can I open a tab? | Added the same tap-to-pay note to the existing answer. |

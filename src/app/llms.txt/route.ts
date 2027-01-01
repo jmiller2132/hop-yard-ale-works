@@ -1,4 +1,5 @@
-import { LOCATIONS, LOCATION_SLUGS, hoursSummaryText } from "@/lib/location-data";
+import { LOCATION_SLUGS, hoursSummaryText } from "@/lib/location-data";
+import { getLocations } from "@/lib/sanity/locations";
 import { SOCIAL_LINKS, absoluteUrl } from "@/lib/site";
 
 // Plain-text site summary for AI assistants and crawlers. Built from the same
@@ -6,13 +7,14 @@ import { SOCIAL_LINKS, absoluteUrl } from "@/lib/site";
 export const dynamic = "force-static";
 export const revalidate = 3600;
 
-export function GET() {
+export async function GET() {
+  const info = await getLocations();
   const locations = LOCATION_SLUGS.map((slug) => {
-    const l = LOCATIONS[slug];
+    const l = info[slug];
     return [
       `## ${l.name}`,
       `- Address: ${l.street}, ${l.city}, ${l.region} ${l.postalCode}`,
-      `- Hours: ${hoursSummaryText(slug)}`,
+      `- Hours: ${hoursSummaryText(l)}`,
       `- Kitchen: ${l.kitchenNote}`,
       `- Page: ${absoluteUrl(l.paths.home)}`,
       `- Food menu: ${absoluteUrl(l.paths.food)}`,

@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { sanityClient } from "@/lib/sanity/client";
 import { upcomingEventsQuery } from "@/lib/sanity/queries";
-import { LOCATIONS, type LocationSlug } from "@/lib/location-data";
+import type { Locations, LocationSlug } from "@/lib/location-data";
+import { getLocations } from "@/lib/sanity/locations";
 import { SITE_URL, absoluteUrl, jsonLdString } from "@/lib/site";
 import EventsClient from "@/components/events/EventsClient";
 import type { Event } from "@/types";
@@ -14,10 +15,10 @@ export const metadata: Metadata = {
     "Upcoming events at Hop Yard Ale Works in Appleton and Menomonee Falls, WI.",
 };
 
-function buildJsonLd(events: Event[]) {
+function buildJsonLd(events: Event[], locations: Locations) {
   return events.flatMap((e) => {
     const slug = e.location?.slug?.current as LocationSlug | undefined;
-    const venue = slug ? LOCATIONS[slug] : undefined;
+    const venue = slug ? locations[slug] : undefined;
     if (!venue || e.category === "Closure") return [];
     const time = e.time ? to24h(e.time) : null;
     return [
@@ -72,7 +73,7 @@ export default async function EventsPage() {
     .fetch<Event[]>(upcomingEventsQuery, { now, start: 0, end: 50 })
     .catch(() => [] as Event[]);
 
-  const jsonLd = buildJsonLd(events);
+  const jsonLd = buildJsonLd(events, await getLocations());
 
   return (
     <>

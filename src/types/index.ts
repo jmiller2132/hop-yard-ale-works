@@ -21,13 +21,11 @@ export interface Location {
   phone: string;
   googleMapsUrl: string;
   orderOnlineUrl: string;
-  heroImage: SanityImage;
   tagline: string;
+  kitchenNote?: string;
   hours: DayHours[];
   sundayHours?: { open: string; close: string; isClosed: boolean };
   holidayOverrides?: HolidayOverride[];
-  visitFAQs?: { question: string; answer: string }[];
-  privateEvents?: PrivateEvents;
 }
 
 export interface DayHours {
@@ -40,15 +38,10 @@ export interface DayHours {
 export interface HolidayOverride {
   date: string;
   label: string;
-  hoursNote: string;
-}
-
-export interface PrivateEvents {
-  isActive: boolean;
-  headline: string;
-  description: string;
-  highlights: { text: string }[];
-  photo?: SanityImage;
+  hoursNote?: string | null;
+  /** Special hours, e.g. "11:00 AM". Closed all day unless both are set. */
+  open?: string | null;
+  close?: string | null;
 }
 
 export interface SeasonalTheme {
@@ -56,7 +49,6 @@ export interface SeasonalTheme {
   badgeText?: string;
   bannerMessage?: string;
   bannerLinkUrl?: string;
-  heroImages?: SanityImage[];
   logoOverride?: SanityImage;
   accentPalette:
     | "default"
@@ -73,18 +65,8 @@ export interface SeasonalTheme {
 
 export interface GlobalConfig {
   siteName: string;
-  quotes: Quote[];
-  returningVisitorQuotes: Quote[];
   footerMessages: { text: string }[];
   globalBanner?: { text: string; isActive: boolean; linkUrl?: string };
-  mailchimpListId?: string;
-}
-
-export interface Quote {
-  quote: string;
-  author: string;
-  weight: number;
-  pinFirst?: boolean;
 }
 
 export interface EmployeePick {
@@ -121,17 +103,61 @@ export interface TaproomPhoto {
   featured: boolean;
 }
 
+/** A menuItem document as stored in Sanity. */
 export interface MenuItem {
   _id: string;
   name: string;
-  description?: string;
-  price: string;
+  description?: string | null;
+  price?: string | null;
   menuType: "food" | "wine" | "cider" | "na";
+  section?: string | null;
+  origin?: string | null;
+  tags?: string[] | null;
+  isFanFavorite?: boolean | null;
+  isStaffPick?: boolean | null;
+  photo?: (SanityImage & { alt?: string | null }) | null;
+}
+
+/** A menu item ready to render. */
+export interface MenuEntry {
+  id: string;
+  name: string;
+  description: string;
+  price: string;
   section: string;
-  tags?: ("vegetarian" | "vegan" | "glutenFree")[];
-  isFanFavorite: boolean;
-  isStaffPick: boolean;
-  displayOrder?: number;
+  /** Where a wine is from. */
+  origin?: string;
+  tags?: string[];
+  isFanFavorite?: boolean;
+  isStaffPick?: boolean;
+  photo?: { url: string; alt: string };
+}
+
+export interface Topping {
+  name: string;
+  vegetarian?: boolean | null;
+  vegan?: boolean | null;
+  glutenFree?: boolean | null;
+  isRecommendedBase?: boolean | null;
+}
+
+export interface ToppingGroup {
+  title: string;
+  note?: string | null;
+  toppings: Topping[];
+}
+
+export interface FoodMenuSettings {
+  volume: string | null;
+  creationsNote: string | null;
+  pdfUrl: string | null;
+  toppingGroups: ToppingGroup[];
+  upgrades: {
+    label: string;
+    price?: string | null;
+    note?: string | null;
+    highlightFor?: string | null;
+  }[];
 }
 
 export interface FAQ {

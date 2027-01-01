@@ -1,5 +1,6 @@
+import Image from "next/image";
 import { cn } from "@/lib/cn";
-import type { MenuItemSeed } from "@/data/menu-appleton";
+import type { MenuEntry } from "@/types";
 
 const TAG_LABELS: Record<string, string> = {
   vegetarian: "Vegetarian",
@@ -14,17 +15,19 @@ const TAG_COLORS: Record<string, { bg: string; text: string }> = {
 };
 
 interface MenuItemCardProps {
-  item: MenuItemSeed;
+  item: MenuEntry;
   id?: string;
   highlighted?: boolean;
+  /** "large" puts the photo across the top; "thumb" tucks a small one beside the text. */
+  photoLayout?: "large" | "thumb";
 }
 
-export default function MenuItemCard({ item, id, highlighted }: MenuItemCardProps) {
+export default function MenuItemCard({ item, id, highlighted, photoLayout = "thumb" }: MenuItemCardProps) {
   return (
     <div
       id={id}
       className={cn(
-        "rounded p-5 transition-all duration-300",
+        "overflow-hidden rounded transition-all duration-300",
         highlighted && "ring-2 ring-offset-2"
       )}
       style={{
@@ -36,8 +39,28 @@ export default function MenuItemCard({ item, id, highlighted }: MenuItemCardProp
           : {}),
       }}
     >
+      {item.photo && photoLayout === "large" && (
+        <div className="relative aspect-[4/3]">
+          <Image
+            src={item.photo.url}
+            alt={item.photo.alt}
+            fill
+            sizes="(min-width: 1024px) 400px, (min-width: 640px) 50vw, 100vw"
+            className="object-cover"
+          />
+        </div>
+      )}
       {/* Header row */}
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex items-start justify-between gap-3 p-5">
+        {item.photo && photoLayout === "thumb" && (
+          <Image
+            src={item.photo.url}
+            alt={item.photo.alt}
+            width={88}
+            height={88}
+            className="h-[88px] w-[88px] flex-shrink-0 rounded object-cover"
+          />
+        )}
         <div className="flex-1 min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <h3

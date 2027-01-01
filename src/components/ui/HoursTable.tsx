@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { formatHolidayDate, holidayHoursText, upcomingHolidays } from "@/lib/hours";
+import type { HolidayOverride } from "@/types";
 
 interface DayRow {
   day: string;
@@ -10,21 +12,25 @@ interface DayRow {
 
 interface HoursTableProps {
   rows: DayRow[];
+  holidays?: HolidayOverride[];
 }
 
 const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
-export default function HoursTable({ rows }: HoursTableProps) {
+export default function HoursTable({ rows, holidays }: HoursTableProps) {
   const [todayName, setTodayName] = useState<string | null>(null);
+  const [upcoming, setUpcoming] = useState<HolidayOverride[]>([]);
 
   useEffect(() => {
     const now = new Date(
       new Date().toLocaleString("en-US", { timeZone: "America/Chicago" })
     );
     setTodayName(DAY_NAMES[now.getDay()]);
-  }, []);
+    setUpcoming(upcomingHolidays(holidays));
+  }, [holidays]);
 
   return (
+    <>
     <table className="w-full border-collapse text-base sm:text-sm">
       <tbody>
         {rows.map(({ day, hours, closed }) => {
@@ -60,5 +66,19 @@ export default function HoursTable({ rows }: HoursTableProps) {
         })}
       </tbody>
     </table>
+    {upcoming.length > 0 && (
+      <div className="mt-4 pl-2.5 text-base sm:text-sm" style={{ color: "var(--color-ink)" }}>
+        <p className="font-semibold">Holiday hours</p>
+        <ul className="mt-1 space-y-1">
+          {upcoming.map((o) => (
+            <li key={o.date}>
+              {formatHolidayDate(o.date)} ({o.label}): {holidayHoursText(o)}
+              {o.hoursNote ? ` (${o.hoursNote})` : ""}
+            </li>
+          ))}
+        </ul>
+      </div>
+    )}
+    </>
   );
 }

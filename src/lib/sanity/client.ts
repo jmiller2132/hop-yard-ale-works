@@ -6,7 +6,9 @@ export const sanityClient = createClient({
   projectId: "huwr3nhe",
   dataset: "production",
   apiVersion: "2024-01-01",
-  useCdn: true,
+  // Pages are cached by Next and refreshed by the Sanity webhook. Reading past
+  // Sanity's own cache keeps that refresh from picking up the old content.
+  useCdn: false,
 });
 
 const builder = createImageUrlBuilder(sanityClient);

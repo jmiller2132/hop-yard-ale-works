@@ -8,7 +8,15 @@
 // ties go to the intent listed first. Answers that exist in the Sanity FAQ are
 // read from there, so editing an FAQ in Studio also changes the chat answer.
 
-import { chicagoNow, computeOpenClosed } from "@/lib/hours";
+import {
+  chicagoNow,
+  computeOpenClosed,
+  dateKey,
+  formatHolidayDate,
+  holidayHours,
+  holidayHoursText,
+  upcomingHolidays,
+} from "@/lib/hours";
 import {
   DAYS,
   LOCATIONS,
@@ -16,12 +24,12 @@ import {
   addressLines,
   formatRange,
   hoursSummaryText,
-  locationForBadge,
+  badgeLocation,
   type LocationInfo,
   type LocationSlug,
+  type Locations,
 } from "@/lib/location-data";
 import { SOCIAL_LINKS } from "@/lib/site";
-import type { HolidayOverride, Location } from "@/types";
 
 export interface ChatLink {
   label: string;
@@ -44,7 +52,7 @@ export interface ChatContext {
   /** Location of the page the visitor is on (or last visited), if any. */
   location: LocationSlug | null;
   faqs: ChatFaq[];
-  holidayOverrides: Partial<Record<LocationSlug, HolidayOverride[]>>;
+  locations: Locations;
 }
 
 export interface ChatAnswer extends ChatReply {
@@ -138,11 +146,11 @@ function locationLinks(
   }));
 }
 
-function orderLinks(location: LocationSlug | null): ChatLink[] {
-  const slugs = slugsFor(location);
+function orderLinks(q: Query): ChatLink[] {
+  const slugs = slugsFor(q.location);
   return slugs.map((slug) => ({
     label: slugs.length > 1 ? `Order — ${LOCATIONS[slug].navLabel}` : "Order online",
-    href: LOCATIONS[slug].orderOnlineUrl,
+    href: q.ctx.locations[slug].orderOnlineUrl,
   }));
 }
 
@@ -181,24 +189,25 @@ function unposted(topic: string, keywords: Keyword[]): Intent {
   return { id: `unposted:${topic}`, keywords, respond: () => UNPOSTED_REPLY };
 }
 
-function todayKey(now: Date): string {
-  return [
-    now.getFullYear(),
-    String(now.getMonth() + 1).padStart(2, "0"),
-    String(now.getDate()).padStart(2, "0"),
-  ].join("-");
-}
-
 function statusLine(q: Query, slug: LocationSlug): string {
-  const info = LOCATIONS[slug];
-  const overrides = q.ctx.holidayOverrides[slug] ?? [];
-  const status = computeOpenClosed(locationForBadge(slug, { holidayOverrides: overrides } as Location));
+  const info = q.ctx.locations[slug];
+  const status = computeOpenClosed(badgeLocation(info));
   const now = chicagoNow();
-  if (overrides.some((o) => o.date === todayKey(now))) return `${info.shortName}: ${status.label}.`;
+  const holiday = info.holidays.find((o) => o.date === dateKey(now));
+  if (holiday) {
+    const special = holidayHours(holiday) ? `\nToday (${holiday.label}): ${holidayHoursText(holiday)}.` : "";
+    return `${info.shortName}: ${status.label}.${special}`;
+  }
   const today = info.hours[DAYS[now.getDay()]];
   return today
     ? `${info.shortName}: ${status.label}.\nToday: ${formatRange(today)}. ${info.kitchenNote}`
     : `${info.shortName}: ${status.label}.`;
+}
+
+function holidayLines(q: Query, slug: LocationSlug): string {
+  return upcomingHolidays(q.ctx.locations[slug].holidays)
+    .map((o) => `\n${formatHolidayDate(o.date)} (${o.label}): ${holidayHoursText(o)}`)
+    .join("");
 }
 
 function hoursReply(q: Query): ChatReply {
@@ -206,7 +215,7 @@ function hoursReply(q: Query): ChatReply {
   const blocks = slugsFor(q.location).map((slug) =>
     asksNow
       ? statusLine(q, slug)
-      : `${LOCATIONS[slug].shortName}\n${hoursSummaryText(slug, "\n")}\n${LOCATIONS[slug].kitchenNote}`,
+      : `${LOCATIONS[slug].shortName}\n${hoursSummaryText(q.ctx.locations[slug], "\n")}\n${q.ctx.locations[slug].kitchenNote}${holidayLines(q, slug)}`,
   );
   return { text: blocks.join("\n\n"), links: locationLinks(q.location, "home", "Location details") };
 }
@@ -215,11 +224,11 @@ function directionsReply(q: Query): ChatReply {
   const slugs = slugsFor(q.location);
   return {
     text: slugs
-      .map((slug) => `${LOCATIONS[slug].shortName}\n${addressLines(slug).join("\n")}`)
+      .map((slug) => `${LOCATIONS[slug].shortName}\n${addressLines(q.ctx.locations[slug]).join("\n")}`)
       .join("\n\n"),
     links: slugs.map((slug) => ({
       label: slugs.length > 1 ? `Directions to ${LOCATIONS[slug].navLabel}` : "Get directions",
-      href: LOCATIONS[slug].googleMapsUrl,
+      href: q.ctx.locations[slug].googleMapsUrl,
     })),
   };
 }
@@ -228,11 +237,11 @@ function locationCardReply(q: Query): ChatReply {
   const slugs = slugsFor(q.location);
   return {
     text: slugs
-      .map((slug) => `${statusLine(q, slug)}\n${addressLines(slug).join(", ")}`)
+      .map((slug) => `${statusLine(q, slug)}\n${addressLines(q.ctx.locations[slug]).join(", ")}`)
       .join("\n\n"),
     links: [
       ...locationLinks(q.location, "home", "Location details"),
-      ...(slugs.length === 1 ? orderLinks(q.location) : []),
+      ...(slugs.length === 1 ? orderLinks(q) : []),
     ],
   };
 }
@@ -383,7 +392,7 @@ const INTENTS: Intent[] = [
     "order", "online order", "pickup", "pick up", "takeout", "take out", "to go", "carry out", "carryout", "toast",
     "deliver", "doordash", "door dash", "uber eats", "grubhub",
   ], {
-    links: (q) => orderLinks(q.location),
+    links: (q) => orderLinks(q),
     fallback: "You can order online for pickup or delivery through Toast.",
   }),
   faqIntent("food", "faq-food-01", [

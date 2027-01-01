@@ -2,15 +2,16 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { sanityClient } from "@/lib/sanity/client";
-import { locationBySlugQuery } from "@/lib/sanity/queries";
-import { LOCATIONS, addressLines, hoursRows, locationForBadge } from "@/lib/location-data";
+import { employeePicksQuery } from "@/lib/sanity/queries";
+import { addressLines, badgeLocation, hoursRows } from "@/lib/location-data";
+import { getLocations } from "@/lib/sanity/locations";
 import { locationJsonLd } from "@/lib/structured-data";
 import { jsonLdString } from "@/lib/site";
 import OpenClosedBadgeLive from "@/components/ui/OpenClosedBadgeLive";
 import HoursTable from "@/components/ui/HoursTable";
 import WeatherNudge from "@/components/ui/WeatherNudge";
 import { EmployeePickSection } from "@/components/ui/EmployeePickCard";
-import type { Location } from "@/types";
+import type { EmployeePick } from "@/types";
 
 export const revalidate = 900;
 
@@ -20,22 +21,20 @@ export const metadata: Metadata = {
     "Craft beer and wood-fired pizza at N88W16521 Main St, Menomonee Falls, WI. Hours, menus, directions, private events, and online ordering.",
 };
 
-const INFO = LOCATIONS["the-falls"];
-
 export default async function TheFallsPage() {
-  const cms = await sanityClient
-    .fetch<Location | null>(locationBySlugQuery, { slug: "the-falls" })
-    .catch(() => null);
+  const info = (await getLocations())["the-falls"];
 
-  const location = locationForBadge("the-falls", cms);
+  const picks = await sanityClient
+    .fetch<EmployeePick[]>(employeePicksQuery, { slug: "the-falls" })
+    .catch(() => [] as EmployeePick[]);
 
-  const orderUrl = location.orderOnlineUrl;
+  const orderUrl = info.orderOnlineUrl;
 
   return (
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: jsonLdString(locationJsonLd("the-falls")) }}
+        dangerouslySetInnerHTML={{ __html: jsonLdString(locationJsonLd(info)) }}
       />
 
       {/* Hero */}
@@ -52,11 +51,11 @@ export default async function TheFallsPage() {
             Menomonee Falls
           </h1>
           <p className="mt-2 text-white/80 text-lg">
-            Pizza-forward taproom. New to craft beer? We&rsquo;ll help.
+            {info.tagline} New to craft beer? We&rsquo;ll help.
           </p>
 
           <div className="mt-3">
-            <OpenClosedBadgeLive location={location} />
+            <OpenClosedBadgeLive location={badgeLocation(info)} />
           </div>
 
           <div className="mt-8 flex flex-wrap gap-3">
@@ -122,9 +121,9 @@ export default async function TheFallsPage() {
               <h2 className="font-heading text-xl font-bold mb-4" style={{ color: "var(--color-ink)" }}>
                 Hours
               </h2>
-              <HoursTable rows={hoursRows("the-falls")} />
+              <HoursTable rows={hoursRows(info)} holidays={info.holidays} />
               <p className="mt-3 text-base leading-relaxed sm:text-sm" style={{ color: "var(--color-muted)" }}>
-                {INFO.kitchenNote} Hours subject to change on holidays.
+                {info.kitchenNote} Hours subject to change on holidays.
               </p>
               <WeatherNudge locationSlug="the-falls" drinksHref="/the-falls-drinks-menu/" />
             </div>
@@ -135,12 +134,12 @@ export default async function TheFallsPage() {
                 Find Us
               </h2>
               <address className="not-italic text-base leading-relaxed sm:text-sm" style={{ color: "var(--color-ink)" }}>
-                {addressLines("the-falls")[0]}<br />
-                {addressLines("the-falls")[1]}
+                {addressLines(info)[0]}<br />
+                {addressLines(info)[1]}
               </address>
               <p className="mt-4">
                 <a
-                  href={INFO.googleMapsUrl}
+                  href={info.googleMapsUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1.5 rounded-md px-4 py-2 text-sm font-semibold min-h-[44px]"
@@ -175,7 +174,7 @@ export default async function TheFallsPage() {
         </div>
       </section>
 
-      <EmployeePickSection locationSlug="the-falls" />
+      <EmployeePickSection picks={picks} locationSlug="the-falls" />
 
       {/* Private Events */}
       <section

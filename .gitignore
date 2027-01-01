@@ -43,3 +43,6 @@ next-env.d.ts
 
 .vercel
 .env*
+
+# Backups written by scripts/update-sanity-content.mts
+sanity-backup-*.json

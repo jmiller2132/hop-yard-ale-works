@@ -2,14 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
 import { UNTAPPD_CONFIG } from "@/lib/untappd";
-import { LOCATIONS } from "@/lib/location-data";
+import { getDrinkItems } from "@/lib/menu";
+import { getLocations } from "@/lib/sanity/locations";
 import { fetchAllTapBeers } from "@/lib/untappd-scrape";
-import {
-  FALLS_WINE_MENU,
-  FALLS_CIDERS_SELTZERS,
-  FALLS_NA,
-  FALLS_NA_WINE,
-} from "@/data/menu-the-falls";
 import DrinksMenuClient from "@/components/menu/DrinksMenuClient";
 import StickyOrderBar from "@/components/menu/StickyOrderBar";
 import LocationContextBar from "@/components/layout/LocationContextBar";
@@ -23,13 +18,14 @@ export const metadata: Metadata = {
 };
 
 const config = UNTAPPD_CONFIG["the-falls"];
-const ORDER_URL = LOCATIONS["the-falls"].orderOnlineUrl;
 
 export default async function TheFallsDrinksMenuPage() {
-  const [allNa, tapBeers] = await Promise.all([
-    Promise.resolve([...FALLS_NA, ...FALLS_NA_WINE]),
+  const [drinks, locations, tapBeers] = await Promise.all([
+    getDrinkItems("the-falls"),
+    getLocations(),
     fetchAllTapBeers([{ breweryId: config.breweryId, menuId: config.menuId }]).catch(() => []),
   ]);
+  const orderUrl = locations["the-falls"].orderOnlineUrl;
 
   return (
     <>
@@ -72,16 +68,16 @@ export default async function TheFallsDrinksMenuPage() {
         breweryId={config.breweryId}
         menuId={config.menuId}
         untappdLabel={config.label}
-        wineItems={FALLS_WINE_MENU}
-        ciderItems={FALLS_CIDERS_SELTZERS}
-        naItems={allNa}
-        orderUrl={ORDER_URL}
+        wineItems={drinks.wine}
+        ciderItems={drinks.cider}
+        naItems={drinks.na}
+        orderUrl={orderUrl}
         locationName="The Falls"
         foodHref="/the-falls-food-menu/"
         tapBeers={tapBeers}
       />
 
-      <StickyOrderBar href={ORDER_URL} locationName="The Falls" />
+      <StickyOrderBar href={orderUrl} locationName="The Falls" />
     </>
   );
 }

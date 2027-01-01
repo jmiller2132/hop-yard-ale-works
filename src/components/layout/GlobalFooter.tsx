@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { LOCATIONS, addressLines, hoursSummary, type LocationSlug } from "@/lib/location-data";
+import { addressLines, hoursSummary, type LocationSlug } from "@/lib/location-data";
+import { useLocations } from "@/components/layout/LocationsProvider";
 import { SOCIAL_LINKS } from "@/lib/site";
 import type { GlobalConfig } from "@/types";
 
@@ -28,6 +29,7 @@ const FOOTER_LOCATIONS: { slug: LocationSlug; heading: string }[] = [
 ];
 
 export default function GlobalFooter({ config }: GlobalFooterProps) {
+  const locations = useLocations();
   const [footerMessage, setFooterMessage] = useState<string | null>(null);
   useEffect(() => {
     // Pick a random footer message per page load. Messages come only from
@@ -48,7 +50,7 @@ export default function GlobalFooter({ config }: GlobalFooterProps) {
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:py-16">
         <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
           {FOOTER_LOCATIONS.map(({ slug, heading }) => {
-            const [street, cityLine] = addressLines(slug);
+            const [street, cityLine] = addressLines(locations[slug]);
             return (
               <div key={slug}>
                 <h3
@@ -62,7 +64,7 @@ export default function GlobalFooter({ config }: GlobalFooterProps) {
                   {cityLine}
                 </address>
                 <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 text-sm leading-relaxed opacity-85">
-                  {hoursSummary(slug).map((line) => (
+                  {hoursSummary(locations[slug]).map((line) => (
                     <div key={line.days} className="contents">
                       <dt>{line.days}</dt>
                       <dd>{line.hours}</dd>
@@ -71,7 +73,7 @@ export default function GlobalFooter({ config }: GlobalFooterProps) {
                 </dl>
                 <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm">
                   <a
-                    href={LOCATIONS[slug].orderOnlineUrl}
+                    href={locations[slug].orderOnlineUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="underline underline-offset-2 opacity-90 hover:opacity-100"
@@ -79,7 +81,7 @@ export default function GlobalFooter({ config }: GlobalFooterProps) {
                     Order online
                   </a>
                   <a
-                    href={LOCATIONS[slug].googleMapsUrl}
+                    href={locations[slug].googleMapsUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="underline underline-offset-2 opacity-90 hover:opacity-100"

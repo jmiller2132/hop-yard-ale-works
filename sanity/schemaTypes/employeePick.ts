@@ -2,7 +2,7 @@ import { defineType, defineField } from "sanity";
 
 export const employeePickSchema = defineType({
   name: "employeePick",
-  title: "Employee Pick",
+  title: "Staff pick",
   type: "document",
   fields: [
     defineField({ name: "employeeName", title: "Employee Name", type: "string", validation: (r) => r.required() }),
@@ -22,12 +22,17 @@ export const employeePickSchema = defineType({
         { title: "Drinking", value: "drinking" },
         { title: "Eating", value: "eating" },
       ]},
+      validation: (r) => r.required(),
     }),
-    defineField({ name: "itemName", title: "Item Name", type: "string" }),
+    defineField({ name: "itemName", title: "Beer or pizza", type: "string", description: "Reads as: Right now Sam is drinking the ___.", validation: (r) => r.required() }),
     defineField({ name: "message", title: "Custom Message (optional)", type: "string" }),
-    defineField({ name: "isActive", title: "Active", type: "boolean", initialValue: true }),
+    defineField({ name: "isActive", title: "Show on site", type: "boolean", initialValue: true }),
   ],
   preview: {
-    select: { title: "employeeName", subtitle: "itemName" },
+    select: { name: "employeeName", item: "itemName", location: "location.name", isActive: "isActive" },
+    prepare: ({ name, item, location, isActive }) => ({
+      title: isActive === false ? `(hidden) ${name}` : name,
+      subtitle: [item, location].filter(Boolean).join(" · "),
+    }),
   },
 });
